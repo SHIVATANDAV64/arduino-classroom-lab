@@ -1,3 +1,5 @@
+import {explore} from './explore.js'
+import {signalCode} from './engine.js'
 import {startLesson} from './learn.js'
 import {createWorld} from './world.js'
 import {Beacon,sketches} from './engine.js'
@@ -5,6 +7,8 @@ import {parts,workbench} from './workbench.js'
 import workerText from './worker.bundle'
 const $=id=>document.getElementById(id)
 const paths={
+moon:'M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z',
+scope:'M3 10V5q0-2 2-2h5m4 0h5q2 0 2 2v5m0 4v5q0 2-2 2h-5M3 14v5q0 2 2 2h5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
 compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M16 8l-2.7 5.3L8 16l2.7-5.3z',
 beacon:'M7 21 9 9h6l2 12M5 21h14M7 9h10M9 9V5h6v4M8 5l4-3 4 3M3 5l2 1M21 5l-2 1M9 13h6M8 17h8',
 leaf:'M12 21v-7C12 6 17 4 22 4q0 10-10 10M12 18Q2 18 2 8q10 0 10 10',
@@ -25,7 +29,7 @@ const beacon=new Beacon();beacon.reset()
 const worker=new Worker(URL.createObjectURL(new Blob([workerText],{type:'application/javascript'})))
 const wired=[Array(4).fill(true),Array(12).fill(true)]
 let soil=location.hash==='#soil',sound=false,audio,world,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,water=50,serial='',pins=0,job=0,t=0,pour=0,last=0,prevKey='',notified,quizActive=false
-const s={soil,score:50,red:false,green:false,lamp:false,weather:0},groups=['Calm sea','Big waves','Storm'],patterns=['One long flash','Two short flashes','Three short flashes']
+const s={soil,night:true,mission:-1,score:50,red:false,green:false,lamp:false,weather:0},groups=['Calm sea','Big waves','Storm'],patterns=['One long flash','Two short flashes','Three short flashes']
 const connected=()=>wired[+soil]
 const canvas=$('world')
 try{world=createWorld(canvas)}catch(error){
@@ -42,7 +46,12 @@ $('see').onclick=$('signalHUD').onclick=()=>drawer(true)
 $('wire').onclick=()=>$('build').click()
 $('sketch').onclick=()=>$('code').click()
 $('ask').onclick=()=>$('quiz').click()
-$('learn').onclick=()=>startLesson({soil,pop,modal,icon,beep,jump,changeWater,isWired:()=>connected().every(Boolean)})
+$('learn').onclick=()=>{
+  if(composing)exitMaker()
+  viewer.clear()
+  startLesson({soil,pop,modal,icon,beep,jump,changeWater,isWired:()=>connected().every(Boolean)})
+ }
+ window.addEventListener('labprogress',e=>{s.mission=e.detail.step;world?.resize()})
 window.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
 if(!document.fullscreenEnabled)$('full').hidden=true
 let reading=null
@@ -95,10 +104,17 @@ $('help').onclick=()=>pop('For teachers','<p>Use the 3D world to predict an outc
 $('close').onclick=()=>modal.close()
 modal.onclose=()=>{if(modal.open)return;hush();$('contents').innerHTML='';quizActive=false;prevKey='';update()}
 $('code').onclick=()=>{
- const name=soil?'Soil':'Beacon'
+ const name=soil?'Soil':composing?'Signal':'Beacon'
  pop('Arduino Uno • '+name+'.ino','<div id="liveLine"></div><p id="why"></p><pre tabindex="0"></pre><a class="primary download" href="'+name+'/'+name+'.ino" download>Download sketch</a>','source')
  const pre=document.querySelector('pre')
- sketches[+soil].trimEnd().split('\n').forEach(line=>{
+ if(composing){
+  const url=URL.createObjectURL(new Blob([signalCode(notes)],{type:'text/plain'}))
+  document.querySelector('.download').href=url
+  document.querySelector('.download').download='Signal.ino'
+  modal.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),2000),{once:true})
+ }
+ const activeCode=composing?signalCode(notes):sketches[+soil]
+ activeCode.trimEnd().split('\n').forEach(line=>{
   let el=document.createElement('span');el.textContent=line+'\n';pre.append(el)
  })
  prevKey='';update()
@@ -112,7 +128,7 @@ function refreshDiagram(){
 function assemble(build){
  pop(build?'Wire your circuit':'Explore the circuit','','bench')
  workbench({soil,links:connected(),icons:icon,build,change(){
-  refreshDiagram();if(!soil){beacon.reset();playing=true}sample();update()
+  refreshDiagram();if(!soil){beacon.reset(0,composing?notes:null);playing=true}sample();update()
  },close:()=>modal.close(),beep})
 }
 $('build').onclick=()=>assemble(connected().every(Boolean))
@@ -147,22 +163,53 @@ function changeWater(v){
  if(value>water)pour=t+.93
  water=value;$('water').value=value;sample();update()
 }
-function jump(i){
+let composing=false,notes=[400,1200,400],savedNight=false
+ const viewer=explore({world,icon,pop,changeWater,beep,state:s,setNight:v=>{s.night=v;world?.resize()},signal:i=>{if(composing)exitMaker();jump(i)},toast})
+ function exitMaker(){
+  composing=false;s.night=savedNight;beacon.reset();playing=true;render()
+ }
+ function maker(){
+  document.querySelector('.lesson-end')?.click()
+  viewer.clear();savedNight=s.night;composing=true;s.night=true;viewer.setup();playing=true;$('sub').textContent='Tap a mark to change its length.'
+  const host=$('dock')
+  host.innerHTML='<div class="topline"><b>My signal</b><button id="saveTune">Get code</button><button id="doneTune">Done</button></div><div class="notes"></div><div class="composer"><button id="toggle" class="primary"></button><button id="short">+ Short</button><button id="long">+ Long</button><button id="erase" aria-label="Remove last flash">'+icon('reset')+'</button></div>'
+  function play(){
+   document.querySelector('.notes').innerHTML=Array.from({length:6},(_,i)=>'<button aria-label="'+(notes[i]?(notes[i]===400?'Short':'Long')+' flash, tap to switch':'Add short flash')+'" class="'+(notes[i]?notes[i]===400?'dot':'dash':'blank')+'"></button>').join('')
+   document.querySelectorAll('.notes button').forEach((el,i)=>el.onclick=()=>{
+    if(i<notes.length) notes[i]=notes[i]===400?1200:400
+    else notes.push(400)
+    play()
+   })
+   $('short').disabled=$('long').disabled=notes.length===6
+   $('erase').disabled=notes.length===1
+   beacon.reset(0,notes);prevKey='';playing=true;update()
+  }
+  $('toggle').onclick=()=>{playing=!playing;update()}
+  $('short').onclick=()=>{if(notes.length<6)notes.push(400);play()}
+  $('long').onclick=()=>{if(notes.length<6)notes.push(1200);play()}
+  $('erase').onclick=()=>{if(notes.length>1)notes.pop();play()}
+  $('doneTune').onclick=exitMaker
+  $('saveTune').onclick=()=>$('code').click()
+  play()
+ }
+ function jump(i){
  beacon.reset([0,3200,6400][i]);playing=true;prevKey='';update()
 }
 canvas.addEventListener('tapworld',({detail})=>{
  if(detail==='can'){if(water===100){toast('Already soaked! Try Dry out.');return}changeWater(water+10);beep(520);toast('Water added! Watch the moisture score.')}
  if(detail==='plant'){toast('The fork senses moisture. A0 reads its voltage.');beep(460)}
+ if(composing){beacon.reset(0,notes);playing=true;update();return}
  if(detail==='tower'){jump((beacon.group+1)%3);toast('New signal! Count the flashes.')}
  if(detail==='boat'){beep(230);setTimeout(()=>beep(310),170);toast('The captain is watching for '+patterns[beacon.group].toLowerCase()+'!')}
 })
 function render(){
- soil=location.hash==='#soil';s.soil=soil
+ if(composing){composing=false;s.night=savedNight;beacon.reset()}
+ soil=location.hash==='#soil';s.soil=soil;viewer.setup();clearTimeout(notified);$('toast').classList.remove('show')
  document.body.classList.toggle('soil',soil)
  $('sea').setAttribute('aria-pressed',!soil);$('land').setAttribute('aria-pressed',soil)
  $('title').textContent=soil?'Sprout Garden':'Lighthouse Bay'
  $('sub').textContent=soil?'Tap the can to water the plant':'Tap the tower to change the signal'
- $('dock').innerHTML=soil?'<div class="waterhead"><b>Soil moisture</b><output id="score"></output></div><div class="waterline"><button id="dry">'+icon('sun')+'Dry out</button><div class="slider"><input type="range" id="water" aria-label="Moisture score" value="'+water+'" min="0" max="100"><div><small>Dry</small><small>Balanced</small><small>Wet</small></div></div><button class="primary" id="wet">'+icon('drop')+'Water</button></div>':'<div class="topline"><b>Classroom signals</b><span id="timing"></span></div><div class="sequences"><button id="toggle" class="primary"></button>'+groups.map((g,i)=>'<button class="seq" data-i="'+i+'">'+icon(['sun','wave','storm'][i])+'<span>'+g+'<small>'+patterns[i]+'</small></span></button>').join('')+'</div><input id="seek" type="range" min="0" max="10399" value="0" aria-label="Signal time in milliseconds">'
+ $('dock').innerHTML=soil?'<div class="waterhead"><b>Soil moisture</b><output id="score"></output></div><div class="waterline"><button id="dry">'+icon('sun')+'Dry out</button><div class="slider"><input type="range" id="water" aria-label="Moisture score" value="'+water+'" min="0" max="100"><div><small>Dry</small><small>Balanced</small><small>Wet</small></div></div><button class="primary" id="wet">'+icon('drop')+'Water</button></div>':'<div class="topline"><b>Signals</b><button id="make">Create</button><span id="timing"></span></div><div class="sequences"><button id="toggle" class="primary"></button>'+groups.map((g,i)=>'<button class="seq" data-i="'+i+'">'+icon(['sun','wave','storm'][i])+'<span>'+g+'<small>'+patterns[i]+'</small></span></button>').join('')+'</div><input id="seek" type="range" min="0" max="10399" value="0" aria-label="Signal time in milliseconds">'
  if(soil){
   $('water').oninput=e=>changeWater(e.target.value)
   $('dry').onclick=()=>{changeWater(water-10);beep(360)}
@@ -170,6 +217,7 @@ function render(){
   sample()
  }else{
   $('toggle').onclick=()=>{playing=!playing;update()}
+  $('make').onclick=maker
   $('seek').oninput=e=>{playing=false;beacon.reset(+e.target.value);update()}
   document.querySelectorAll('.seq').forEach(el=>el.onclick=()=>jump(+el.dataset.i))
  }
@@ -180,12 +228,20 @@ function render(){
 function update(){
  const l=connected(),hasSensor=l.slice(8).every(Boolean),all=l.every(Boolean)
  const high=beacon.pin
- s.lamp=!soil&&all&&high;s.score=water;s.weather=soil?0:beacon.group
+ s.lamp=!soil&&all&&high;s.score=water;s.weather=soil||composing?0:beacon.group
  s.red=!!(soil&&hasSensor&&(pins&1)&&l.slice(0,4).every(Boolean))
  s.green=!!(soil&&hasSensor&&(pins&2)&&l.slice(4,8).every(Boolean)&&l[3])
  document.body.style.setProperty('--wetness',water+'%');const v=soil?(s.green?'Green LED':s.red?'Red LED':'LEDs off'):s.lamp?'LED on':'LED off'
  const key=[soil,s.red,s.green,s.lamp,high,s.weather,playing,water,all,serial].join()
- if(!soil){$('seek').value=beacon.time;const msg=(beacon.time/1000).toFixed(1)+' / 10.4 s';if($('timing').textContent!==msg)$('timing').textContent=msg}
+ if(composing){
+  let offset=0
+  document.querySelectorAll('.notes button').forEach((b,i)=>{
+   const live=notes[i]&&beacon.time>=offset&&beacon.time<offset+notes[i]
+   if(b.classList.contains('flash')!==!!live)b.classList.toggle('flash',!!live)
+   offset+=(notes[i]||0)+400
+  })
+ }
+ if(!soil&&!composing){$('seek').value=beacon.time;const msg=(beacon.time/1000).toFixed(1)+' / 10.4 s';if($('timing').textContent!==msg)$('timing').textContent=msg}
  if(prevKey===key)return
  $('hudtext').textContent=!all?'Fix circuit':soil?(water<35?'Too dry':water>65?'Too wet':'Balanced'):v
  $('wire').lastChild.textContent=all?'Build':'Fix'
@@ -212,6 +268,7 @@ function update(){
   $('explain').innerHTML='<div class="pattern"><h3>'+groups[s.weather]+'</h3><span>'+'<i></i>'.repeat(s.weather+1)+'</span></div><p>'+patterns[s.weather]+'. '+(s.weather===0?'Watch for the two quick flashes that come next.':s.weather===1?'The boat is rocking. Three quick flashes come next.':'Our pretend storm is here. The sea will be calm next.')+'</p>'
   if(s.lamp&&playing&&!modal.open)beep(620+s.weather*95)
  }
+ if(composing)$('explain').innerHTML='<h3>My signal</h3><p>Tap a mark to swap a short flash for a long one. Each new message repeats after two seconds of darkness.</p>'
  if(!world)$('sub').textContent='2D view • Use the controls to explore.';if(!all)$('explain').innerHTML='<h3>Open circuit</h3><p>'+l.filter(x=>!x).length+' missing part(s). Check '+parts(soil)[l.indexOf(false)][0].toLowerCase()+' and reconnect.</p>'
 }
 const questions=[
@@ -245,7 +302,7 @@ function animate(now){
   if(playing||soil)t+=dt
   if(playing&&!soil){beacon.advance(dt*1000);update()}
   s.pouring=soil&&t<pour
-  world?.render(t,s)
+  world?.render(t,s);viewer.track()
  }
  requestAnimationFrame(animate)
 }

@@ -1,0 +1,57 @@
+/* Hallmark · live experiments */
+#tags{pointer-events:none;position:absolute;inset:0}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;background:var(--paper);color:var(--deep);min-height:34px;padding:7px 13px;border-radius:18px;box-shadow:0 4px 16px #00225f45}
+.tag:after{content:"";position:absolute;left:50%;bottom:-20px;width:3px;height:20px;background:var(--paper)}
+.tag:before{content:"";position:absolute;left:calc(50% - 5px);bottom:-25px;width:9px;height:9px;background:var(--blue);border-radius:50%;border:2px solid var(--paper)}
+#sceneTools{position:absolute;right:calc(var(--panel) + 2 * var(--gap));top:100px;display:flex;flex-direction:column;gap:8px}
+#sceneTools button{background:var(--glass);width:44px;height:44px;padding:9px;border-radius:50%;color:var(--ink);box-shadow:0 3px 0 #00255e1a}
+#sceneTools button[aria-pressed=true]{background:var(--blue);color:var(--paper)}
+#night svg{fill:var(--focus)}
+.night h1,.night #sub{color:var(--paper);text-shadow:0 2px 4px #00124088}
+.night #sky{background:#142461}
+#dock .topline{gap:10px;margin-bottom:6px}
+#make,#saveTune,#doneTune{padding:5px 12px;min-height:30px;color:var(--deep);background:var(--light,#edf3ff);font-size:15px}
+#make,#saveTune{margin-right:auto}
+#make:before{content:"+";font-size:18px;line-height:1}
+#doneTune{background:var(--ink);color:var(--paper)}
+#mission:not(:empty):not([hidden])~#dock #make{display:none}
+#dock:has(.notes){padding:10px 16px 14px}
+.notes,.composer{display:flex;gap:6px;align-items:center}
+.notes{margin-bottom:7px}
+.notes button{height:34px;min-height:34px;flex:1;background:var(--ice);padding:0}
+.notes button:after{content:"";width:12px;height:12px;background:var(--blue);border-radius:12px}
+.notes .dash:after{width:60%}
+.notes .blank:after{background:var(--dim);width:6px;height:6px}
+.notes .flash{background:var(--focus)}.notes .flash:after{background:var(--ink)}
+.composer button:not(#toggle){flex:1;background:var(--ice);border-radius:12px;font-size:16px;padding:10px 8px}
+.composer #erase{max-width:54px}
+.composer button:disabled{opacity:.52;cursor:default}
+.composer #toggle{width:43px;height:43px}
+.clue{padding:14px;background:var(--ice);border-radius:16px;margin:12px 0;font-weight:800}
+#tryit{margin-right:14px}
+.pulse{display:none}
+.lit #diagram .part3 .pulse,.lit #diagram .part4 .pulse,.greenOn #diagram .part7 .pulse,.greenOn #diagram .part8 .pulse,.redOn #diagram .part3 .pulse,.redOn #diagram .part4 .pulse,.greenOn #diagram .part4 .pulse,.soil #diagram .part12 .pulse{display:block;animation:current 1s linear infinite}
+#diagram .part4 .pulse,#diagram .part8 .pulse,#diagram .part12 .pulse{animation-direction:reverse!important}
+@keyframes current{to{stroke-dashoffset:-100}}
+@media(max-width:880px),(max-height:550px) and (orientation:landscape){
+ #sceneTools{right:12px;top:69px;flex-direction:row}
+ #sceneTools button{width:40px;height:40px;min-height:40px}
+ #dock .topline{margin-bottom:4px}
+ #dock{padding-top:7px}
+ #make,#saveTune,#doneTune{min-height:31px;font-size:14px}
+ #dock:has(.notes){padding:7px 12px 12px}
+ .notes{margin-bottom:5px}
+ .tag{font-size:14px}
+}
+@media(max-width:370px){
+ #sceneTools{top:54px;gap:4px}
+ #sceneTools button{width:35px;height:35px;min-height:35px}
+ #make,#saveTune,#doneTune{padding:5px 7px}
+ .composer button:not(#toggle){font-size:14px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #sceneTools{top:7px;right:calc(var(--rail) + 2 * var(--rightpad))}
+ #dock:has(.notes){padding:7px 10px 10px}
+}
+@media(prefers-reduced-motion:reduce){#diagram .pulse{animation:none!important}}
+

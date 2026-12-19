@@ -68,7 +68,48 @@ function cottage(g){
  box(h,.55,1.87,-.15,.29,.09,.29,navy)
  box(h,0,.39,.584,.37,.78,.09,0x276ba3)
 }
-function coast(root){
+// Keep the moon above the play area as the camera orbits and the dock moves.
+function skyDome(scene){
+ const uniforms={dusk:{value:0},storm:{value:0},clock:{value:0},aspect:{value:1},frame:{value:new T.Vector4(0,0,1,1)}}
+ const sky=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  depthWrite:false,uniforms,
+  vertexShader:`varying vec2 coord;
+   void main(){coord=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,1.,1.);}`,
+  fragmentShader:`varying vec2 coord;
+   uniform float dusk,storm,clock,aspect;
+   uniform vec4 frame;
+   void main(){
+    vec2 p=(coord-frame.xy)/frame.zw;
+    float y=smoothstep(-.25,.49,p.y);
+    float afterglow=4.*dusk*(1.-dusk);
+    vec3 day=mix(vec3(.42,.82,1.),vec3(.77,.95,1.),y);
+    vec3 evening=mix(vec3(.30,.23,.66),vec3(1.,.61,.39),y);
+    vec3 dark=mix(vec3(.032,.073,.245),vec3(.34,.42,.75),y);
+    vec3 color=mix(mix(day,dark,dusk),evening,afterglow);
+    color=mix(color,mix(vec3(.35,.43,.64),vec3(.73,.84,.91),y)*(1.-.66*dusk),storm*.79);
+    vec2 scale=vec2(max(1.,aspect),max(1.,1./aspect));
+    if(dusk>.42){
+     vec2 cell=p*scale*12.;
+     float seed=fract(sin(dot(floor(cell),vec2(42.95,83.21)))*43758.);
+     vec2 d=abs(fract(cell)-vec2(.16+seed*.68,.23+fract(seed*47.)*.54));
+     float blink=.73+.27*sin(4.*clock+seed*72.);
+     float star=1.-smoothstep(.01,.063,length(d)+min(d.x,d.y)*2.);
+     color+=vec3(.95,.96,1.)*star*blink*smoothstep(.42,.94,dusk)*(1.-.75*storm);
+    }
+    vec2 disc=(p-vec2(.178,.15+.46*afterglow))*scale;
+    float r=length(disc);
+    vec3 light=mix(vec3(1.,.93,.56),vec3(1.,.99,.865),dusk);
+    color+=light*(.31*exp(-r*10.)+.2*exp(-r*26.))*(1.-storm*.86);
+    float face=1.-smoothstep(.060,.063,r);
+    float shade=1.-smoothstep(.009,.013,length(disc-vec2(-.022,.015)));
+    shade+=1.-smoothstep(.004,.008,length(disc-vec2(-.006,.034)));
+    gl_FragColor=vec4(mix(color,light-vec3(.10,.065,.013)*shade*dusk,face*(1.-storm*.75)),1.);
+   }`
+ }))
+ sky.frustumCulled=false;sky.renderOrder=-100
+ return {sky,uniforms}
+}
+function coast(root,anchors){
  const island=group(root,-1.56,0,0),g=group(island)
  for(let i=0;i<36;i++){
   const a=i*TAU/36,r=2.15+rnd()*.48,h=.3+rnd()*.48
@@ -116,9 +157,19 @@ function coast(root){
  }
  path(g,Array.from({length:7},(_,i)=>[1.68*Math.cos((i/6-.5)*1.47),1.16,1.49*Math.sin((i/6-.5)*1.47)]),.032,white)
  bake(g)
+ const nightLight={value:0},beaconLight={value:0}
+ // Amber panes in the island mesh stay luminous as daylight fades.
+ const islandMaterial=g.children[0].material
+ islandMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.dusk=nightLight
+  shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+   float pane=step(.94,vColor.r)*step(.56,vColor.g)*step(vColor.b,.15);
+   totalEmissiveRadiance+=pane*dusk*vec3(.76,.41,.068);`)
+ }
+ islandMaterial.customProgramCacheKey=()=>'island'
  shadow(island,.45,.838,0,1.17,1)
  const bulb=flat(0xfff797)
- tube(island,.32,5.28,.12,.545,.545,.84,bulb,24)
+ anchors.lamp=tube(island,.32,5.28,.12,.545,.545,.84,bulb,24)
  const rays=group(island,.32,5.3,.12)
  const beam=mesh(rays,new T.CylinderGeometry(.16,1.38,9,36,1,true),new T.ShaderMaterial({
   transparent:true,side:T.DoubleSide,depthWrite:false,
@@ -133,32 +184,39 @@ function coast(root){
  const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(.76,-.14);shape.lineTo(0,-.32)
  mesh(flag,new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:red,side:T.DoubleSide}))
  const ship=group(root,3.58,0,1.58),boat=group(ship)
- const hull=tube(boat,0,.31,0,.83,.59,.62,0xe0442f,12);hull.scale.x=1.9
- tube(boat,0,.57,0,.846,.816,.18,white,12).scale.x=1.92
- tube(boat,0,.702,0,.86,.86,.1,navy,12).scale.x=1.92
- box(boat,0,1,0,1.43,.56,1.08,yellow)
- box(boat,-.15,1.49,0,1.15,.57,1,white)
- for(let x of [-.48,-.12,.24]){
-  box(boat,x,1.49,.514,.265,.39,.04,0x154a69)
-  box(boat,x-.055,1.55,.537,.045,.18,.012,0x83dbef).rotation.z=-.37
+ const hull=tube(boat,0,.49,0,.86,.59,.98,yellow,20);hull.scale.x=1.9
+ tube(boat,0,.21,0,.674,.61,.19,0xef5039,20).scale.x=1.92
+ tube(boat,0,1,0,.86,.86,.085,navy,20).scale.x=1.92
+ box(boat,-.08,1.43,0,1.47,.81,1.12,white)
+ for(let x of [-.42,.26]){
+  box(boat,x,1.46,.57,.385,.5,.06,navy)
+  box(boat,x,1.46,.61,.31,.415,.035,0x418fee)
+  box(boat,x-.055,1.52,.633,.05,.18,.012,0xb2efff).rotation.z=-.37
  }
- box(boat,.438,1.49,0,.04,.39,.78,0x154a69)
- box(boat,-.13,1.83,0,1.41,.13,1.19,yellow)
- tube(boat,.64,1.68,0,.18,.22,.78,red,10)
- tube(boat,.64,2.08,0,.2,.2,.14,navy,10)
- tube(boat,-.35,2.18,0,.03,.03,.73,navy,6)
- ball(boat,-.35,2.54,0,.075,.075,.075,red)
- mesh(boat,new T.ShapeGeometry(shape),0xff4931,-.35,2.47,0).scale.set(.73,.8,1)
+ box(boat,.662,1.46,0,.04,.47,.78,0x216ba5)
+ box(boat,-.08,1.86,0,1.72,.172,1.29,0xff5a3c)
+ tube(boat,.95,1.55,0,.18,.22,1.02,red,10)
+ tube(boat,.95,2.08,0,.2,.2,.14,navy,10)
+ tube(boat,-.24,2.29,0,.03,.03,.74,navy,6)
+ ball(boat,-.24,2.66,0,.075,.075,.075,red)
+ mesh(boat,new T.ShapeGeometry(shape),0xff4931,-.24,2.61,0).scale.set(.86,.92,1)
  for(let x of [-1.37,1.18]){
   tube(boat,x,.86,0,.065,.072,.26,navy,8)
   tube(boat,x,1,0,.105,.105,.054,navy,8)
  }
- for(let x of [-.96,.96]){
-  const r=ring(boat,x,.64,.69,.2,.068,navy);r.rotation.x=0
+ for(let x of [-1.19,1.19]){
+  const r=ring(boat,x,.94,.59,.17,.067,navy);r.rotation.x=0
  }
- const life=ring(boat,0,.91,.688,.22,.079,white);life.rotation.x=0
- for(let i=0;i<4;i++)box(boat,.218*Math.cos(i*PI/2),.91+.218*Math.sin(i*PI/2),.704,.144,.146,.159,red)
  bake(boat)
+ const face=group(ship,0,.722,.814),dotEyes=group(face)
+ anchors.boat=face
+ for(const s of [-1,1]){
+  ball(dotEyes,s*.434,0,-.034,.087,.128,.06,0x112241)
+  ball(dotEyes,s*.415,.048,.018,.031,.038,.023,white)
+  ball(face,s*.594,-.108,-.098,.111,.057,.045,0xff6951)
+ }
+ bake(dotEyes)
+ const grin=path(face,[[-.164,0,.02],[0,-.102,.022],[.164,0,.02]],.043,0x172b48)
  shadow(ship,0,.047,0,1.88,1.02,0x006ea0,.41)
  const steam=Array.from({length:3},()=>ball(ship,0,0,0,1,1,1,
   new T.MeshBasicMaterial({color:0xfff9ee,transparent:true,depthWrite:false}),1))
@@ -177,15 +235,25 @@ function coast(root){
   const water=surface===sea
   surface.material.onBeforeCompile=shader=>{
    shader.uniforms.waveTime=time;shader.uniforms.waveHeight=height
-   shader.vertexShader='uniform float waveTime, waveHeight; varying float crest;\n'+
+   shader.vertexShader='uniform float waveTime, waveHeight; varying float crest; varying vec2 bay;\n'+
     shader.vertexShader.replace('#include <begin_vertex>',`
      vec3 transformed=position;
-     crest=sin(dot(position.xz,vec2(1.46,2.55))+waveTime*2.42)
-          +.49*cos(dot(position.xz,vec2(.8,3.75))+waveTime*3.);
+     bay=position.xz;
+     crest=.78*sin(dot(bay,vec2(1.46,2.55))+waveTime*2.42)
+          +.49*cos(dot(bay,vec2(.8,3.75))+waveTime*3.)
+          +.32*sin(dot(bay,vec2(-1.76,1.4))+waveTime*1.8);
      transformed.y+=waveHeight*crest+${water?'0.0':'.041'};`)
-   if(water)shader.fragmentShader='varying float crest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-    diffuseColor.rgb*=mix(vec3(.6,.57,1.),vec3(1.,1.21,.93),smoothstep(-1.4,1.25,crest));
-    diffuseColor.rgb+=vec3(.055,.2,.18)*smoothstep(1.16,1.49,crest);`)
+   if(water){
+    shader.uniforms.dusk=nightLight;shader.uniforms.beacon=beaconLight
+    shader.fragmentShader='varying float crest; varying vec2 bay; uniform float dusk, beacon;\n'+shader.fragmentShader
+     .replace('#include <color_fragment>',`
+      diffuseColor.rgb*=mix(vec3(.64,.66,1.),vec3(1.,1.18,.93),smoothstep(-1.4,1.25,crest));
+      diffuseColor.rgb+=vec3(.055,.2,.18)*smoothstep(1.16,1.49,crest);`)
+     .replace('#include <emissivemap_fragment>',`
+      float glint=smoothstep(.38,1.3,crest)*smoothstep(1.8,3.5,bay.y);
+      float streak=1.-smoothstep(.06,1.5,abs(bay.x+1.24+.31*crest));
+      totalEmissiveRadiance+=glint*dusk*(vec3(.05,.13,.25)+streak*beacon*vec3(1.,.6,.12));`)
+   }
   }
   surface.material.customProgramCacheKey=()=>water?'water':'foam'
   surface.raycast=()=>{}
@@ -202,22 +270,35 @@ function coast(root){
  }
  geo.setAttribute('position',new T.BufferAttribute(v,3))
  const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xc7f3ff,transparent:true,opacity:.54}));root.add(rain)
- const blue=new T.Color(0x10badf),storm=new T.Color(0x216893)
- let rough=0,prev=0
- return (t,state)=>{
+ const blue=new T.Color(0x10badf),storm=new T.Color(0x216893),midnight=new T.Color(0x2465ae)
+ let rough=0,prev=0,sail=0
+ return (t,state,dusk,progress,elapsed,step)=>{
   const dt=Math.min(.12,t-prev);prev=t
   rough=dt?rough+(state.weather/2-rough)*(1-Math.exp(-dt*3)):state.weather/2
-  const wave=(x,z)=>(.09+.225*rough)*(Math.sin(x*1.46+z*2.55+t*2.42)+.49*Math.cos(z*3.75+x*.8+t*3))
+  const wave=(x,z)=>(.09+.225*rough)*(.78*Math.sin(x*1.46+z*2.55+t*2.42)+.49*Math.cos(z*3.75+x*.8+t*3)+.32*Math.sin(z*1.4-x*1.76+t*1.8))
   time.value=t;height.value=.09+.225*rough
-  sea.material.color.copy(blue).lerp(storm,rough)
-  ship.position.x=3.58+Math.sin(t*.56)*.31;ship.position.y=.12+wave(ship.position.x,1.58)
-  ship.rotation.set(.065*Math.cos(t*2),-.34+.09*Math.sin(t),(.072+rough*.165)*Math.sin(2.38*t))
+  nightLight.value=dusk;beaconLight.value=+!!state.lamp
+  sea.material.color.copy(blue).lerp(storm,rough).lerp(midnight,dusk*.81)
+  const home=progress===3
+  const move=home?1:Math.max(0,progress)*.193
+  sail+=(move-sail)*(1-Math.exp(-step*2.9))
+  const bounce=home?Math.sin(Math.min(1,elapsed/1.65)*PI):0
+  const hop=bounce*Math.abs(Math.sin(elapsed*7.8))
+  ship.position.x=3.55+Math.sin(t*.56)*.24-2.62*sail
+  ship.position.z=1.58+1.86*sail
+  ship.position.y=.11+wave(ship.position.x,ship.position.z)+hop*.43
+  ship.rotation.set(.065*Math.cos(t*2),-.23+.09*Math.sin(t)+bounce*Math.cos(elapsed*5)*.49,
+    (.064+rough*.145)*Math.sin(2.38*t)+bounce*Math.sin(elapsed*9)*.28)
+  dotEyes.scale.y=1-.9*Math.max(0,1-Math.abs(t%4.8-3.6)*9)
+  grin.scale.y=progress===0?-1:1+hop*.48;grin.position.y=progress===0?-.163:-.061
   steam.forEach((p,i)=>{
-   const u=(t*.61+i/3)%1
-   p.position.set(.64+.81*u*u,2.2+u*1.38,0)
-   p.scale.setScalar(.085+.19*u);p.material.opacity=.85*(1-u)
+   const u=(t*.61+i/3+(home?Math.min(2,elapsed)*1.5:0))%1
+   p.position.set(.95+.81*u*u,2.2+u*(1.38+bounce),0)
+   p.scale.setScalar((.085+.19*u)*(1+bounce*.66));p.material.opacity=.85*(1-u)
+   p.material.color.setHex(bounce>.1?[0xffbf28,0xff7777,0xfbffe6][i]:0xfff9ee)
   })
   rays.visible=glow.visible=state.lamp;bulb.color.setHex(state.lamp?0xfff9bc:0x23506a)
+  glow.scale.setScalar(1+dusk*.8)
   rays.rotation.y=-.06-.36*Math.sin(t*.97)
   flag.rotation.y=.38*Math.sin(t*5)
   birds.forEach((b,i)=>{b.position.set(2.46+i*.65+Math.sin(t*.59+i)*1.2,4.9+Math.sin(i*2)*.48+.32*Math.cos(t*1.7+i),-3-i*.4);b.rotation.z=.22*Math.sin(3*t+i)})
@@ -233,7 +314,7 @@ function coast(root){
  }
 }
 
-function garden(root){
+function garden(root,anchors){
  let table=group(root)
  for(let z=-8;z<12;z++)box(table,0,-.27,z*1.1,44,.48,1.092,z%2?0xf1b575:0xf9c88c)
  for(let i=-13;i<14;i++){
@@ -271,7 +352,7 @@ function garden(root){
  box(shell,-3.76,.49,1.18,.71,.4,.14,navy)
  for(let i=0;i<4;i++)box(shell,-4.17+i*.24,.15,1.24,.12,.28,.15,0xdccb7a)
  const signal=flat(0x29ff96)
- ball(pot,-3.76,1.34,1.21,.281,.281,.148,signal)
+ anchors.sensor=ball(pot,-3.76,1.34,1.21,.281,.281,.148,signal)
  ring(shell,-3.76,1.34,1.21,.32,.056,white).rotation.x=0
  bake(shell)
  let stem=group(pot,.18,2.57,0)
@@ -311,6 +392,7 @@ function garden(root){
  path(can,[[-.46,-.46,0],[-1,.13,0],[-1.82,.94,0]],.175,0x19acbc)
  tube(can,-1.91,1.04,0,.38,.16,.42,0xffb921,16).rotation.z=.82
  bake(can)
+ anchors.can=can;anchors.flower=flower
  shadow(root,3.7,.01,1.24,1.3,.85)
  can.name="can";pot.name="plant"
  const dropColor=flat(0x28b8ff)
@@ -318,7 +400,22 @@ function garden(root){
  const puddle=shadow(pot,.91,2.62,.67,.94,.76,0x61d4ef,.77)
  let wet=.5,tip=0,prev=0
  const wetColor=new T.Color(0x412117)
- return (t,state)=>{
+ const star=new T.Shape()
+ for(let i=0;i<8;i++){
+  const a=i*PI/4,r=i%2?.31:1
+  if(i)star.lineTo(r*Math.sin(a),r*Math.cos(a))
+  else star.moveTo(0,1)
+ }
+ const sparkle=new T.ShapeGeometry(star),gold=flat(0xffeb53),pearls=flat(0xfffff4)
+ const pollen=Array.from({length:10},(_,i)=>mesh(root,sparkle,i%2?gold:pearls))
+ return (t,state,dusk,progress,elapsed)=>{
+  pollen.forEach((p,i)=>{
+   p.visible=progress===3
+   if(!p.visible)return
+   const a=i*TAU/10+t*.33,u=(elapsed*.86+i*.27)%1,r=1.49+u*.95
+   p.position.set(-.46+Math.cos(a)*r,5.47+Math.sin(a)*r*.79,1.04)
+   p.scale.setScalar((.11+.12*(i%2))*Math.sin(u*PI));p.rotation.z=.28*Math.sin(t*3+i)
+  })
   let dt=Math.min(.12,t-prev);prev=t
   wet+=(state.score/100-wet)*(1-Math.exp(-dt*5))
   tip+=((state.pouring?1:0)-tip)*(1-Math.exp(-dt*8))
@@ -365,7 +462,8 @@ export function createWorld(canvas){
   for(let j=-2;j<=2;j++)ball(cloud,j*.43,-Math.abs(j)*.098,0,.68,.23+(2-Math.abs(j))*.21,.49,0xfffcf2,1)
   bake(cloud);clouds.push(cloud)
  }
- const worlds=[group(scene),group(scene)],draw=[coast(worlds[0]),garden(worlds[1])]
+ const {sky,uniforms}=skyDome(scene),anchors=[{},{}]
+ const worlds=[group(scene),group(scene)],draw=[coast(worlds[0],anchors[0]),garden(worlds[1],anchors[1])]
  const fog=new T.Fog(0xbdefff,25,41);scene.fog=fog
  let yaw=0,pitch=.28,scale=1,w,h,span,dx,dy,from=null,drag=false,goal=.28
  let dirty=true
@@ -375,6 +473,8 @@ export function createWorld(canvas){
   if(!w||!h)return
   renderer.setSize(w,h,false)
   const view=document.querySelector('#playArea').getBoundingClientRect(),full=canvas.getBoundingClientRect()
+  uniforms.frame.value.set((view.x-full.x)/w,(view.y-full.y)/h,view.width/w,view.height/h)
+  uniforms.aspect.value=view.width/view.height
   dx=(view.x+view.width*.5-full.x-w*.5)
   dy=(view.y+view.height*.5-full.y-h*.5)
   span=Math.max(11.92*w/view.width,9.03*w/view.height)
@@ -426,12 +526,27 @@ export function createWorld(canvas){
   from=null
  }
  let last=-1,mood=0,lastTime=-1,lastWeather,lastLamp
- const stormFog=new T.Color(0x7883aa)
+ const stormFog=new T.Color(0x7883aa),darkFog=new T.Color(0x475895),sunset=new T.Color(0xffae76)
+ const moonlight=new T.Color(0xa9ceff),cloudNight=new T.Color(0x485581),warmCloud=new T.Color(0xffad8c)
+ let lastTick=0,dusk=0,progress=-1,elapsed=0
+ const point=new T.Vector3()
+ function project(name){
+  const anchor=anchors[last]?.[name]
+  if(!anchor||!w||!h)return null
+  point.setFromMatrixPosition(anchor.matrixWorld).project(cam)
+  return {x:(point.x+1)*w*.5,y:(1-point.y)*h*.5}
+ }
  function render(t,state){
   let k=state.soil?1:0
-  if(last!==k){goal=k?.39:.28;reset();last=k}
+  if(last!==k){goal=k?.39:.28;reset();last=k;progress=-1;dusk=+!!(!k&&state.night)}
   if(!w||!h)return
-  if(!dirty&&!k&&t===lastTime&&state.weather===lastWeather&&state.lamp===lastLamp)return
+  const night=+!!(!k&&state.night),mission=state.mission??-1
+  const now=performance.now()*.001,step=Math.min(.08,now-lastTick);lastTick=now
+  if(mission!==progress){progress=mission;elapsed=0;dirty=true}
+  else elapsed+=step
+  if(!dirty&&!k&&dusk===night&&elapsed>2.1&&t===lastTime&&state.weather===lastWeather&&state.lamp===lastLamp)return
+  dusk+=Math.sign(night-dusk)*Math.min(Math.abs(night-dusk),step*.72)
+  const warm=4*dusk*(1-dusk)
   if(lastTime===t)mood=k?0:state.weather/2
   dirty=false;lastTime=t;lastWeather=state.weather;lastLamp=state.lamp
   worlds[0].visible=!k;worlds[1].visible=!!k;hills.visible=!k
@@ -441,10 +556,18 @@ export function createWorld(canvas){
   cam.position.set(22*Math.sin(yaw)*Math.cos(pitch),target+22*Math.sin(pitch),22*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,target,0)
   cam.updateProjectionMatrix()
   mood+=((k?0:state.weather/2)-mood)*.074
-  daylight.intensity=2.02-mood*.88;sun.intensity=2.15-mood*1.39
-  fog.color.setHex(0xbbecfc).lerp(stormFog,mood)
-  clouds.forEach((c,i)=>{c.visible=![2,7,8].includes(i);c.position.x=(i%6-2.5)*4.58+Math.sin(t*.22+i)*1.13;c.children[0].material.color.setScalar(1-mood*.57)})
-  draw[k](t,state);renderer.render(scene,cam)
+  sky.visible=!k;uniforms.dusk.value=dusk;uniforms.storm.value=mood;uniforms.clock.value=t
+  daylight.intensity=(2.02-mood*.76)*(1-dusk*.46)
+  sun.intensity=(2.15-mood*1.25)*(1-dusk*.43)
+  daylight.color.setHex(0xfffbf3).lerp(moonlight,dusk)
+  sun.color.setHex(0xffedcb).lerp(moonlight,dusk).lerp(sunset,warm)
+  fog.color.setHex(0xbbecfc).lerp(stormFog,mood).lerp(darkFog,dusk).lerp(warmCloud,warm*.78)
+  clouds.forEach((c,i)=>{
+   c.visible=i!==2&&i!==7&&i!==8
+   c.position.x=(i%6-2.5)*4.58+Math.sin(t*.22+i)*1.13
+   c.children[0].material.color.setScalar(1-mood*.57).lerp(cloudNight,dusk*.86).lerp(warmCloud,warm*.66)
+  })
+  draw[k](t,state,dusk,progress,elapsed,step);renderer.render(scene,cam)
  }
- return {reset,resize,zoom,render}
+ return {reset,resize,zoom,render,project}
 }

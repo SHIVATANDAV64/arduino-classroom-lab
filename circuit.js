@@ -9,8 +9,8 @@ function circuit(soil,step=99){
  const dot=(x,y,r,c)=>g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  const label=(x,y,t,size=12,c="#fff",bold=600)=>g+='<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" text-anchor="middle" font-weight="'+bold+'" fill="'+c+'">'+t+'</text>'
  const line=(d,c,w)=>g+='<path d="M'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
- const layer=(i,fn)=>{if(Array.isArray(step)?step[i-1]:step>=i){g+='<g>';fn();g+='</g>'}}
- const wire=(a,d,b,c)=>{let path=a+' '+d+' L'+b;line(path,'#14203236',12);line(path,'#152235',8);line(path,c,6);line(path,'#ffffff55',1.5);for(let [x,y] of [a,b]){rect(x-5,y-6,10,13,'url(#chip)',2);dot(x,y,3,c)}}
+ const layer=(i,fn)=>{if(Array.isArray(step)?step[i-1]:step>=i){g+='<g class="part'+i+'">';fn();g+='</g>'}}
+ const wire=(a,d,b,c)=>{let path=a+' '+d+' L'+b;line(path,'#14203236',12);line(path,'#152235',8);line(path,c,6);line(path,'#ffffff55',1.5);g+='<path class="pulse" d="M'+path+'" stroke="white" stroke-linecap="round" fill="none" stroke-width="4" stroke-dasharray="3 22"/>';for(let [x,y] of [a,b]){rect(x-5,y-6,10,13,'url(#chip)',2);dot(x,y,3,c)}}
  const hole=(x,y)=>{rect(x-5,y-5,10,10,"#bdc8d3",2);rect(x-3.5,y-3,7,7,"#465061",1)}
  const socket=(x,y,n,down)=>{rect(x-9,y-10,18,20,'#12202c',1);rect(x-5,y-6,10,11,'#484f54',1);rect(x-3,y-3,6,6,'#060b10');let cy=y+(down?-24:24)
  g+='<g transform="rotate(-90 '+x+' '+cy+')">'

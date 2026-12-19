@@ -10,11 +10,15 @@
 * Use Build circuit to start with empty connections. Drag from the highlighted marker to its partner or tap each endpoint in order. Keyboard users can activate the numbered buttons. Click the circuit diagram to disconnect a part. Test the broken circuit and repair it.
 * Teacher resources include worksheets, slides and a printable [lesson plan](Teacher.pdf). For a real Uno R3, disconnect USB before rewiring. Check the sensor voltage and calibrate dry and wet readings before class.
 
+## Make a signal
+
+Tap Create in the lighthouse player. Tap a dot to make a long flash or a bar to make a short one. Add up to six flashes, then select Get code to download Signal.ino. This loop uses the same D13 wiring. The sun toggles daylight. Use the target icon to explore the individual objects.
+
 ## How it runs
 
 Three.js renders the two worlds. The guided workbench checks the specified connections and gates the simulated outputs for incomplete paths. The simulator assumes ideal components and supports the two supplied circuits. It does not model arbitrary circuits, shorts, corrosion, real soil chemistry, or live USB hardware. The garden uses the example calibration of 850 dry and 250 wet. The flower is a playful indicator, not a prediction of plant growth.
 
-AVR8js executes the bundled Uno firmware. The lighthouse virtual clock replaces the blocking delay routine with a timed wait and AVR return, so the player can pause and seek. The garden worker drives ADC0 with the selected voltage and reads PORTB and UART. It sleeps between changes to save CPU. Disconnected sensor paths suppress readings. The code view highlights the relevant output line. Changes made in Arduino IDE only affect your own board until you rebuild the web app.
+AVR8js executes the bundled Uno firmware. The composer loads the chosen array into the initialised data of the compiled Signal sketch before the virtual Uno starts. The lighthouse virtual clock replaces the blocking delay routine with a timed wait and AVR return, so the player can pause and seek. The garden worker drives ADC0 with the selected voltage and reads PORTB and UART. It sleeps between changes to save CPU. Disconnected sensor paths suppress readings. The code view highlights the relevant output line. Changes made in Arduino IDE only affect your own board until you rebuild the web app.
 
 ## Build from source
 
@@ -28,6 +32,6 @@ arduino-cli compile --fqbn arduino:avr:uno --output-dir build/Soil Soil
 npm test
 ```
 
-If changing firmware, copy the resulting .ino.hex files to src/Beacon.hex and src/Soil.hex. Check the delay symbol byte address with avr-nm on the Beacon ELF. Update src/engine.js, the activity timing and expectations as needed. Run the build and tests again.
+If changing firmware, copy the resulting .ino.hex files to src/Beacon.hex and src/Soil.hex. Check the delay symbol byte address with avr-nm on the Beacon ELF. For the optional Signal template, compile Signal/Signal.ino, save the hex to src/Signal.hex and check delay and __data_load_start against the constants in src/engine.js. Update src/engine.js, the activity timing and expectations as needed. Run the build and tests again.
 
 Three.js, AVR8js, Fredoka and Nunito notices are in assets. The original classroom illustrations support the no-WebGL fallback. References are in the teacher guide.

@@ -1,4 +1,10 @@
 import {CPU,avrInstruction,AVRIOPort,portBConfig,AVRTimer,timer0Config,AVRADC,adcConfig,AVRUSART,usart0Config} from 'avr8js'
+import customHex from './Signal.hex'
+import template from '../Signal/Signal.ino'
+export function signalCode(values){
+ const array=Array.from({length:6},(_,i)=>values[i]||0)
+ return template.replace('400, 1200, 400, 0, 0, 0',array.join(', '))
+}
 import lampHex from './Beacon.hex'
 import plantHex from './Soil.hex'
 import lighthouse from '../Beacon/Beacon.ino'
@@ -17,9 +23,15 @@ function decode(hex){
 // suspend execution for its unsigned long argument, then perform AVR RET.
 // No output frames are stored. All pin writes are made by the AVR sketch.
 export class Beacon {
- reset(t=0){
-  const rom=decode(lampHex)
-  this.entry=0x1ba/2 // avr-nm Beacon.ino.elf -> delay (byte address)
+ reset(t=0,values=null){
+  const rom=decode(values?customHex:lampHex)
+  // Signal.elf initialises the six volatile unsigned ints from flash at 0x40e.
+  this.values=values
+  if(values){
+   if(!values.length||values.length>6||!values.every(v=>v===400||v===1200))throw Error('Invalid rhythm')
+   for(let i=0;i<6;i++)rom[0x40e/2+i]=values[i]||0
+  }
+  this.entry=(values?0x1d0:0x1ba)/2 // avr-nm Beacon.ino.elf -> delay (byte address)
   rom[this.entry]=0x9508
   this.cpu=new CPU(rom)
   new AVRIOPort(this.cpu,portBConfig)
@@ -40,7 +52,7 @@ export class Beacon {
    this.until+=wait
    this.pin=!!(cpu.data[portBConfig.PORT]&32)
   }
-  this.time=this.now%10400
+  this.time=this.now%(this.values?this.values.reduce((a,b)=>a+b+400,1600):10400)
   this.group=this.time<3200?0:this.time<6400?1:2
  }
 }
