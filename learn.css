@@ -1,0 +1,51 @@
+.lesson-art {
+  display:block;
+  width:100%;
+  height:clamp(112px,22dvh,182px);
+  background:linear-gradient(#89ddff,#e6f9ff);
+  margin:14px 0;
+  border-radius:18px;
+}
+.lesson #contents p { color:var(--ink); text-wrap:pretty }
+#lesson-go { width:100%; margin:20px 0 6px }
+#mission:empty,#mission[hidden],#mission [hidden] { display:none }
+.lesson-strip {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-radius:19px;
+  padding:6px 6px 6px 12px;
+  background:var(--ink);
+  color:#fff;
+  box-shadow:0 5px 15px #102e532a;
+  pointer-events:auto;
+}
+.lesson-count {
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#ffdf73;
+  color:var(--ink);
+  font:600 17px var(--head);
+}
+.lesson-count svg { width:26px; fill:currentColor }
+.lesson-text { flex:1; font:700 16px/1.22 var(--font); text-wrap:pretty }
+.lesson-text b { color:#ffe383; font-weight:900 }
+#mission .lesson-prize { color:var(--ink); background:#ffdf73; padding:8px 12px }
+#mission .lesson-end { width:44px; padding:0; color:#fff }
+#mission .lesson-end:hover { background:#ffffff24 }
+@media(max-width:690px) {
+  .lesson-strip { gap:7px; padding:5px 2px 5px 9px; border-radius:16px }
+  .lesson-text { font-size:14px }
+  .lesson-count { width:34px; height:34px; font-size:15px }
+  #mission .lesson-prize { padding:8px; gap:4px; font-size:14px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .lesson-sparks { animation:lesson-twinkle 1.5s ease-in-out infinite alternate }
+  .lesson-strip,.lesson-art,.lesson-prize { animation:lesson-arrive .28s ease-out }
+  @keyframes lesson-twinkle { to { transform:translateY(-6px); opacity:.65 } }
+  @keyframes lesson-arrive { from { transform:translateY(6px); opacity:0 } }
+}

@@ -1,0 +1,110 @@
+/* Hallmark · Circuit Lab · touch controls */
+:root{--safe:env(safe-area-inset-bottom,0px);--tab:68px;--dockH:151px;--missionH:0px;--mint:#047d55;--deepGold:#98600a}
+#hidepanel,#curtain,#mobileBar button:not(#learn),#signalHUD{display:none}
+#mobileBar{position:absolute;right:calc(var(--panel) + 2 * var(--gap));top:36px}
+#learn{background:var(--glass);color:var(--deep);box-shadow:0 4px 0 #15458615}
+#mission{position:absolute;bottom:calc(165px + 4vh);left:var(--gap);right:calc(var(--panel) + 2 * var(--gap));max-width:810px;margin:auto;z-index:2}
+#mission:empty{display:none}
+main:has(#mission:not(:empty):not([hidden])){--missionH:74px}
+#playArea{bottom:calc(155px + var(--missionH))}
+#projects button{min-height:40px}
+#sea svg{color:#e44a36}#land svg{color:var(--mint)}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(max-width:880px),(max-height:550px) and (orientation:landscape){
+ :root{--toolbar:calc(108px + env(safe-area-inset-top,0px));--gap:12px}
+ header{height:var(--toolbar);display:flex;padding:calc(5px + env(safe-area-inset-top,0px)) 14px 0;align-items:start;border:none;z-index:2}
+ #brand{font-size:23px;line-height:44px;gap:7px}#brand svg{width:34px}
+ #projects{top:auto;bottom:7px;width:min(500px,calc(100% - 24px));padding:4px;gap:4px}
+ #projects button{flex:1;min-height:38px;font-size:15px;padding:7px 8px}
+ #projects button[aria-pressed=true]{color:var(--ink)}
+ #help{margin:0}#sound,#full,#help{min-width:44px}
+ main{display:block;min-height:464px;height:calc(100svh - var(--toolbar));height:calc(100dvh - var(--toolbar));overflow:hidden;--deck:calc(var(--tab) + var(--safe) + var(--dockH))}
+ #world,#sky,#backup{width:100%;height:calc(100% - var(--tab) - var(--safe))}
+ #playArea{inset:72px 0 calc(var(--deck) + var(--missionH));height:auto}
+ #camera{display:none}
+ .title{left:16px;top:16px}
+ h1{font-size:clamp(25px,7.1vw,39px)}
+ #sub{font-size:clamp(12px,3.35vw,15px);margin-top:4px}
+ #signalHUD{position:absolute;right:14px;top:17px;display:flex;gap:7px;font-size:14px;padding:7px 11px;background:var(--glass);box-shadow:0 3px 0 #1b45651c;border-radius:20px;min-height:37px}
+ #signalHUD i{background:var(--dim);width:13px;height:13px;border-radius:50%;box-shadow:inset 0 -2px #0714431a}
+ .lit #signalHUD i{background:var(--amber);box-shadow:0 0 0 3px #ffcd474d}
+ .redOn #signalHUD i{background:var(--red)}.greenOn #signalHUD i{background:var(--green)}
+ #mobileBar{position:absolute;inset:auto 0 0;height:calc(var(--tab) + var(--safe));padding:2px max(8px,env(safe-area-inset-right)) var(--safe) max(8px,env(safe-area-inset-left));display:flex;justify-content:space-evenly;align-items:center;background:var(--paper);box-shadow:0 -2px 10px #1636590b}
+ #mobileBar button,#mobileBar button:not(#learn){display:flex;flex-direction:column;gap:4px;min-height:54px;padding:5px 0;border-radius:14px;font-size:13px;flex:1;max-width:105px;box-shadow:none}
+ #mobileBar button svg{width:23px;height:23px}
+ #mobileBar #learn{color:var(--blue);background:var(--ice)}
+ #mobileBar #ask svg{color:var(--deepGold);fill:var(--focus)}
+ #mobileBar #wire svg{color:var(--mint)}
+ #dock{position:absolute;inset:auto 10px calc(var(--tab) + var(--safe) + 12px);margin:auto;width:auto;max-width:655px;background:var(--paper);padding:11px 13px 8px;border-radius:22px}
+ .topline,.waterhead{margin-bottom:8px}.topline b,.waterhead b{font:600 18px var(--head)}#timing,#score{font-size:14px}
+ .sequences{gap:5px}
+ #toggle{padding:0;width:43px;height:43px;min-height:43px}
+ .seq{padding:6px 2px;flex-direction:column;white-space:normal;gap:3px;font-size:14px;text-align:center;min-height:54px;line-height:1.1}
+ .seq small{font-size:11px;white-space:nowrap}
+ #seek{height:23px;margin:4px 0 0}
+ #dry,#wet{min-height:44px;font-size:15px;padding:8px 12px}
+ .waterline{gap:12px}.waterline button svg{display:none}
+ .soil #dock{padding:16px 15px 10px}.soil #playArea{bottom:calc(var(--deck) + var(--missionH) - 14px)}
+ .slider small{font-size:12px}.slider #water{margin:12px 0 8px}
+ #mission{bottom:calc(var(--deck) - 2px);left:10px;right:10px;max-width:650px}
+ #panel{display:none;position:absolute;margin:0;inset:auto 0 0;max-height:100%;width:min(100%,520px);gap:12px;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + var(--safe));overflow:auto;z-index:6}
+ .sheet #panel{display:flex;margin:auto}
+ .sheet #curtain{position:absolute;display:block;inset:0;width:100%;height:100%;background:var(--shade);border-radius:0;z-index:5}
+ #diagram{height:auto;display:block;flex-shrink:0;padding:10px}
+ #diagram>svg{max-height:36svh}
+ #hidepanel{display:flex;padding:6px;min-width:40px}#code{margin-left:auto}
+ .panelhead{gap:6px}.panelhead h2{font-size:24px}#explain h3{font-size:22px}
+ #toast{font-size:15px;width:max-content;max-width:90%;top:8px;text-align:center}
+ #contents .options button{white-space:normal;min-height:51px}
+ dialog:not(.bench){width:min(94vw,530px);padding:20px;overscroll-behavior:contain;max-height:90dvh}
+ .modhead #close{background:var(--ice)}
+ .source pre{font-size:13px}
+}
+@media(max-width:369px){
+ #dock{padding:10px 8px 8px;left:6px;right:6px}.seq{font-size:12px}.seq small{font-size:9px}
+ .slider small{font-size:10px}#dry,#wet{font-size:13px;padding:7px}
+ #signalHUD{font-size:12px;right:8px;padding:6px 9px}
+ #brand{font-size:21px}
+}
+@media(max-width:880px) and (max-height:695px){
+ :root{--toolbar:96px;--tab:60px;--dockH:135px}
+ #projects{bottom:4px;padding:3px}#projects button{min-height:35px}
+ .title{top:10px}#signalHUD{top:10px}
+ #playArea{top:59px}
+ .seq{min-height:46px}
+ #dock{padding-top:8px;padding-bottom:4px;bottom:calc(var(--tab) + var(--safe) + 9px)}
+ .topline,.waterhead{margin-bottom:5px}
+ #mission{bottom:var(--deck)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ :root{--toolbar:54px;--rail:clamp(290px,39vw,380px);--rightpad:max(10px,env(safe-area-inset-right))}
+ header{align-items:center;padding:0 var(--rightpad) 0 max(12px,env(safe-area-inset-left))}
+ #brand{font-size:18px}#brand svg{width:30px}
+ #projects{bottom:4px;width:auto;padding:3px}#projects button{min-height:39px;font-size:14px}
+ main{min-height:270px}#world,#sky,#backup{height:100%}
+ #mobileBar,#dock,#mission{width:var(--rail);left:auto;right:var(--rightpad)}
+ #dock,.soil #dock{padding:10px;bottom:calc(88px + var(--safe));border-radius:16px}
+ #mobileBar{bottom:calc(12px + var(--safe));height:64px;border-radius:16px;padding:2px 5px}
+ #mobileBar button,#mobileBar button:not(#learn){font-size:12px}
+ #mission{bottom:calc(222px + var(--safe))}
+ #playArea,.soil #playArea{inset:48px calc(var(--rail) + var(--rightpad) + 10px) var(--safe) max(10px,env(safe-area-inset-left))}
+ #signalHUD{right:var(--rightpad);top:10px;font-size:13px}
+ .title{top:10px;left:max(12px,env(safe-area-inset-left))}#sub{font-size:12px}h1{font-size:23px}
+ #dry,#wet{font-size:13px;padding:8px}.waterline{gap:6px}.seq{font-size:13px;min-height:43px}.seq small{font-size:10px}
+ #toggle{width:38px;height:38px;min-height:38px}#dock .seq svg{display:none}
+ #header{height:auto}#help span{display:none}main:has(#mission:not(:empty):not([hidden])) #signalHUD{display:none}
+}
+@media(max-height:550px) and (max-width:650px) and (orientation:landscape){#brand{font-size:0}#projects{left:43%}#projects button{font-size:13px}#sub{display:none}}
+
+#explain{cursor:pointer}
+#explain:after{content:'How it works';display:block;margin-top:5px;font-size:15px;color:var(--blue);font-weight:800}
+.listen{background:var(--ice);color:var(--deep);margin-top:14px}
+.explain h3{font-size:21px;margin-top:20px}
+.explain p{margin:5px 0 14px}
+#why{font-size:15px;margin-bottom:12px}
+.source pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:43dvh}
+#mission:empty{display:none!important}
+@media(max-width:370px){.title{left:10px}h1{font-size:23px}#sub{font-size:11.5px}}
+@media(max-width:880px){#explain{padding:4px 0}#panel{gap:10px}#code{min-height:39px}}
+@media(min-width:881px) and (max-height:740px){#panel{gap:11px;padding:16px}#diagram{padding-block:8px}#diagram>svg{max-height:215px}}
+@media(min-width:881px) and (max-width:1070px){#learn{padding:9px;top:25px}#mobileBar{top:24px}}

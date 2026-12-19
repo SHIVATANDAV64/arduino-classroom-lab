@@ -1,9 +1,11 @@
+import {startLesson} from './learn.js'
 import {createWorld} from './world.js'
 import {Beacon,sketches} from './engine.js'
 import {parts,workbench} from './workbench.js'
 import workerText from './worker.bundle'
 const $=id=>document.getElementById(id)
 const paths={
+compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M16 8l-2.7 5.3L8 16l2.7-5.3z',
 beacon:'M7 21 9 9h6l2 12M5 21h14M7 9h10M9 9V5h6v4M8 5l4-3 4 3M3 5l2 1M21 5l-2 1M9 13h6M8 17h8',
 leaf:'M12 21v-7C12 6 17 4 22 4q0 10-10 10M12 18Q2 18 2 8q10 0 10 10',
 quiet:'M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5',sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14',
@@ -30,9 +32,51 @@ try{world=createWorld(canvas)}catch(error){
  console.warn(error);$('backup').hidden=false;$('camera').hidden=true;canvas.hidden=true
 }
 const modal=$('modal')
+function drawer(open){
+ document.body.classList.toggle('sheet',open)
+ $('see').setAttribute('aria-expanded',open)
+ if(open)$('hidepanel').focus()
+}
+$('hidepanel').onclick=$('curtain').onclick=()=>drawer(false)
+$('see').onclick=$('signalHUD').onclick=()=>drawer(true)
+$('wire').onclick=()=>$('build').click()
+$('sketch').onclick=()=>$('code').click()
+$('ask').onclick=()=>$('quiz').click()
+$('learn').onclick=()=>startLesson({soil,pop,modal,icon,beep,jump,changeWater,isWired:()=>connected().every(Boolean)})
+window.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
+if(!document.fullscreenEnabled)$('full').hidden=true
+let reading=null
+function hush(){
+ if(reading&&window.speechSynthesis)window.speechSynthesis.cancel()
+ reading=null
+}
+function listen(button,copy){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){button.hidden=true;return}
+ button.onclick=()=>{
+  const busy=reading
+  hush()
+  if(busy){button.innerHTML=icon('sound')+'Listen';return}
+  const say=new SpeechSynthesisUtterance(copy())
+  say.lang='en-IN';say.rate=.88
+  say.onend=say.onerror=event=>{
+   if(reading!==say)return
+   button.innerHTML=icon('sound')+'Listen'
+   if(event.error&&event.error!=='canceled')toast('Voice unavailable on this device.')
+   reading=null
+  }
+  reading=say;button.innerHTML=icon('quiet')+'Stop'
+  window.speechSynthesis.speak(say)
+ }
+}
 function pop(title,html,kind=''){
+ hush()
+ drawer(false)
  modal.className=kind;$('modtitle').textContent=title;$('contents').innerHTML=html
  if(!modal.open)modal.showModal()
+ if(kind==='lesson'||kind==='explain'||title.startsWith('Quick quiz')){
+  $('contents').insertAdjacentHTML('beforeend','<button class="listen" id="speak">'+icon('sound')+'Listen</button>')
+  listen($('speak'),()=>[title,...Array.from($('contents').querySelectorAll('p,h3,.options button'),x=>x.innerText)].join('. '))
+ }
 }
 function toast(text){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(notified);notified=setTimeout(()=>$('toast').classList.remove('show'),2700)}
 function beep(freq=600){
@@ -49,10 +93,10 @@ $('near').onclick=()=>world?.zoom(1.15);$('far').onclick=()=>world?.zoom(.87);$(
 $('sea').onclick=()=>location.hash='beacon';$('land').onclick=()=>location.hash='soil'
 $('help').onclick=()=>pop('For teachers','<p>Use the 3D world to predict an outcome. Open Build circuit to wire the parts, then try the quiz together.</p><p>These are invented classroom weather signals. Real lighthouse patterns help sailors identify a location.</p><p>On a real kit, unplug USB before rewiring and calibrate the probe using your own dry and wet samples.</p><div class="resources"><a href="teacher.html">80-minute teaching scripts</a><a download href="Teacher.pdf">Printable guide</a>'+['Beacon','Soil'].map((f,k)=>'<b>'+(k?'Soil sensor':'Lighthouse')+'</b><a download href="'+f+'.pdf">Worksheet</a><a download href="'+f+'.pptx">PowerPoint with notes</a>').join('')+'</div>')
 $('close').onclick=()=>modal.close()
-modal.onclose=()=>{$('contents').innerHTML='';quizActive=false;prevKey='';update()}
+modal.onclose=()=>{if(modal.open)return;hush();$('contents').innerHTML='';quizActive=false;prevKey='';update()}
 $('code').onclick=()=>{
  const name=soil?'Soil':'Beacon'
- pop('Arduino Uno • '+name+'.ino','<div id="liveLine"></div><pre tabindex="0"></pre><a class="primary download" href="'+name+'/'+name+'.ino" download>Download sketch</a>','source')
+ pop('Arduino Uno • '+name+'.ino','<div id="liveLine"></div><p id="why"></p><pre tabindex="0"></pre><a class="primary download" href="'+name+'/'+name+'.ino" download>Download sketch</a>','source')
  const pre=document.querySelector('pre')
  sketches[+soil].trimEnd().split('\n').forEach(line=>{
   let el=document.createElement('span');el.textContent=line+'\n';pre.append(el)
@@ -73,6 +117,19 @@ function assemble(build){
 }
 $('build').onclick=()=>assemble(connected().every(Boolean))
 $('diagram').onclick=()=>assemble(false)
+$('explain').onclick=()=>{
+ const points=soil?[
+ ['The fork feels the soil','Water and dissolved salts help electricity pass between the two metal prongs. The sensor sends a voltage to A0.'],
+ ['The Uno reads a number','In our model, dry soil reads 850 and wet soil reads 250. A reading of 550 sits halfway. That gives a score of 50.'],
+ ['Check both ends','Green means 35 through 65. Red means too dry or too wet. Always check the score before watering.']
+ ]:[
+ ['Follow the yellow wire','Pin 13 sends current through a resistor and the LED, then back to GND. The resistor protects the light.'],
+ ['Count the flashes','The Uno keeps the LED on for 1.2 seconds for a long flash or 0.4 seconds for a short one. Two seconds of darkness separate the groups.'],
+ ['Help Dot find home','In our game, one long flash means calm, two quick ones mean waves and three mean storm. Real sailors match lighthouse patterns to locations on a chart. They check weather reports for storms.']
+ ]
+ pop('How it works',points.map(([h,b],i)=>'<h3>'+(i+1)+'. '+h+'</h3><p>'+b+'</p>').join(''),'explain')
+}
+$('explain').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('explain').click()}}
 let pending=false,dirty=false
 function sample(){
  if(!soil)return
@@ -104,7 +161,7 @@ function render(){
  document.body.classList.toggle('soil',soil)
  $('sea').setAttribute('aria-pressed',!soil);$('land').setAttribute('aria-pressed',soil)
  $('title').textContent=soil?'Sprout Garden':'Lighthouse Bay'
- $('sub').textContent=soil?'Grades 3–5  /  Tap the watering can or drag to explore':'Grades 1–2  /  Tap the tower or drag to explore'
+ $('sub').textContent=soil?'Tap the can to water the plant':'Tap the tower to change the signal'
  $('dock').innerHTML=soil?'<div class="waterhead"><b>Soil moisture</b><output id="score"></output></div><div class="waterline"><button id="dry">'+icon('sun')+'Dry out</button><div class="slider"><input type="range" id="water" aria-label="Moisture score" value="'+water+'" min="0" max="100"><div><small>Dry</small><small>Balanced</small><small>Wet</small></div></div><button class="primary" id="wet">'+icon('drop')+'Water</button></div>':'<div class="topline"><b>Classroom signals</b><span id="timing"></span></div><div class="sequences"><button id="toggle" class="primary"></button>'+groups.map((g,i)=>'<button class="seq" data-i="'+i+'">'+icon(['sun','wave','storm'][i])+'<span>'+g+'<small>'+patterns[i]+'</small></span></button>').join('')+'</div><input id="seek" type="range" min="0" max="10399" value="0" aria-label="Signal time in milliseconds">'
  if(soil){
   $('water').oninput=e=>changeWater(e.target.value)
@@ -130,6 +187,10 @@ function update(){
  const key=[soil,s.red,s.green,s.lamp,high,s.weather,playing,water,all,serial].join()
  if(!soil){$('seek').value=beacon.time;const msg=(beacon.time/1000).toFixed(1)+' / 10.4 s';if($('timing').textContent!==msg)$('timing').textContent=msg}
  if(prevKey===key)return
+ $('hudtext').textContent=!all?'Fix circuit':soil?(water<35?'Too dry':water>65?'Too wet':'Balanced'):v
+ $('wire').lastChild.textContent=all?'Build':'Fix'
+ if($('why'))$('why').textContent=!all?'A wire or part is missing. Fix the circuit to restore the path.':soil?(water<35?'Below 35, pin 8 turns on the red LED. Add a little water.':water>65?'Above 65, pin 8 turns on the red LED. Let the soil dry.':'From 35 to 65, pin 9 turns on the green LED.'):(high?'Pin 13 sends current through the resistor and LED. The light shines.':'Pin 13 is LOW. The lamp goes dark while the Uno waits.')
+
  prevKey=key
  document.body.classList.toggle('lit',s.lamp)
  document.body.classList.toggle('redOn',s.red);document.body.classList.toggle('greenOn',s.green)
@@ -169,7 +230,14 @@ function quiz(n=0){
  $('continue').onclick=()=>quiz(n+1)
 }
 $('quiz').onclick=()=>quiz()
-window.onhashchange=()=>{modal.close();render();window.scrollTo(0,0)}
+const viewQuery=matchMedia('(max-width:880px), (max-height:550px) and (orientation:landscape)')
+function sizeView(){
+ if(!viewQuery.matches)drawer(false)
+ requestAnimationFrame(()=>world?.resize())
+}
+window.addEventListener('resize',sizeView)
+new ResizeObserver(sizeView).observe($('mission'))
+window.onhashchange=()=>{modal.close();drawer(false);render();window.scrollTo(0,0)}
 render()
 function animate(now){
  const dt=last?Math.min(350,now-last)/1000:0;last=now
@@ -182,3 +250,4 @@ function animate(now){
  requestAnimationFrame(animate)
 }
 requestAnimationFrame(animate)
+

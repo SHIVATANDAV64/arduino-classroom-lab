@@ -6,6 +6,7 @@
 
 * [Lighthouse Bay](https://shivatandav64.github.io/arduino-classroom-lab/#beacon) • Grades 1–2. Tap the tower, tap the boat, drag the view or scrub the signal player. Watch the LED on D13 and the lighthouse blink together. The three weather messages are for a classroom game.
 * [Sprout Garden](https://shivatandav64.github.io/arduino-classroom-lab/#soil) • Grades 3–5. Tap the watering can or move the moisture control. Read the LEDs and open Code for serial data. Scores from 35 through 65 select green on D9. The rest select red on D8.
+* On a phone, tap Learn for guided challenges with Dot and Pip, Circuit for live LED readings, Build to wire the parts, Code for live output and Quiz to check understanding. Tap the explanation in Circuit to read or hear how it works. Voice playback depends on browser support.
 * Use Build circuit to start with empty connections. Drag from the highlighted marker to its partner or tap each endpoint in order. Keyboard users can activate the numbered buttons. Click the circuit diagram to disconnect a part. Test the broken circuit and repair it.
 * Teacher resources include worksheets, slides and a printable [lesson plan](Teacher.pdf). For a real Uno R3, disconnect USB before rewiring. Check the sensor voltage and calibrate dry and wet readings before class.
 

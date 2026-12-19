@@ -15,66 +15,157 @@ export function parts(soil){
  ['Sensor wire',P('AO',519,462),power('A0',317),'AO is the analog output. A0 reads its voltage. Leave DO free.']
  ]:[led('Amber',10),resistor(10),out(13,6),ground(12)]
 }
-export function workbench({soil,links,html,icons,close,change,beep,build}){
- const list=parts(soil),container=document.getElementById('contents')
- let focus=-1,first=false,touch=null,undo=[],zoom=false,activeBuild=build
+export function workbench({soil,links,icons,close,change,beep,build}){
+ const $=id=>document.getElementById(id),container=$('contents'),list=parts(soil)
+ const phone=matchMedia('(max-width:880px)')
+ const undo=[]
+ let first=false,zoom=false,overview=false
  if(build&&links.every(Boolean))links.fill(false)
  change()
- function draw(){
-  const done=links.filter(Boolean).length
-  focus=links.findIndex(a=>!a)
-  const todo=list[focus]
-  let svg=circuit(soil,links)
+
+ function draw(reward=false){
+  const focus=links.findIndex(a=>!a),todo=list[focus],done=links.filter(Boolean).length
   const points=todo?todo.slice(1,3):[]
-  svg=svg.replace('<svg ','<svg id="assembly" ').replace('</svg>','<g id="targets">'+points.map((pt,i)=>{
-   const {x,y,name}=pt,up=y>420||y>170&&y<300||y===126||y===366||y===414
-   const offset=(i?1:-1)*(Math.abs(points[0].x-points[1].x)<90?40:0),cx=x+offset,cy=y+(up?-52:51)
-   return '<g class="socket '+((first?1:0)===i?'wanted':'')+'" data-point="'+i+'" style="cursor:pointer"><path d="M'+x+','+y+' L'+cx+','+cy+'" stroke="#245bea" stroke-width="2" stroke-dasharray="4 4"/><circle cx="'+x+'" cy="'+y+'" r="16" fill="#fff" stroke="#245bea" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="8" fill="#245bea"/><rect x="'+(cx-41)+'" y="'+(cy-17)+'" width="82" height="34" rx="12" fill="#102748"/><text x="'+cx+'" y="'+(cy+7)+'" text-anchor="middle" font-weight="bold" font-size="20" fill="white">'+name+'</text></g>'
-  }).join('')+'<path id="lead" stroke="#2a57de" stroke-width="7" stroke-linecap="round" stroke-dasharray="8 10" fill="none" pointer-events="none"/></g></svg>')
-  container.innerHTML='<div class="wb"><div><div class="wtop"><b>'+done+' / '+list.length+' parts connected</b><button id="bzoom">'+icons('zoom')+(zoom?'Fit':'Enlarge')+'</button></div><div id="work" class="'+(zoom?'magnify':'')+'">'+svg+'</div><div class="wfoot"><button id="clear">'+icons('reset')+'Start over</button><button id="undo" '+(undo.length?'':'disabled')+'>Undo</button><button id="test" class="primary">'+(todo?'Test circuit':'Run circuit')+'</button></div></div><div id="instructions">'+(todo?'<h3>'+todo[0]+'</h3><p>'+todo[3]+'</p><p class="prompt">Tap the two blue markers in order, or drag between them.</p><div class="pair"><button id="from">1. '+todo[1].name+'</button>'+icons('arrow')+'<button id="to">2. '+todo[2].name+'</button></div>':'<h3>All connected!</h3><p>Run the circuit to see what you made, or remove a part below to test the circuit.</p>')+'<div id="feedback" role="status"></div><div id="connections">'+list.map(([name,a,b],i)=>'<button class="connection" data-index="'+i+'" '+(links[i]?'':'disabled')+'><span>'+name+'<small>'+a.name+' to '+b.name+'</small></span>'+(links[i]?icons('remove'):icons('plus'))+'</button>').join('')+'</div></div></div>'
-  const $=id=>document.getElementById(id),area=$('assembly'),feedback=$('feedback')
+  const small=phone.matches,guided=small&&todo&&!overview
+  const savedFocus=container.contains(document.activeElement)?document.activeElement.id:''
+  const expanded=container.querySelector('details')?.open??!small
+  const targets=points.map(({x,y,name},i)=>{
+   const up=y>420||y>170&&y<300||y===126||y===366||y===414
+   const offset=(i?1:-1)*(Math.abs(points[0].x-points[1].x)<90?40:0)
+   const cx=x+offset,cy=y+(up?-58:58)
+   return `<g class="socket" data-point="${i}">
+    <path d="M${x},${y} L${cx},${cy}" stroke="#245bea" stroke-width="3" stroke-dasharray="4 4"/>
+    <circle cx="${x}" cy="${y}" r="16" fill="white" stroke="#245bea" stroke-width="3"/>
+    <circle cx="${x}" cy="${y}" r="8" fill="#245bea"/>
+    <rect x="${cx-44}" y="${cy-20}" width="88" height="40" rx="13" fill="#102748"/>
+    <text x="${cx}" y="${cy+7}" text-anchor="middle" font-weight="bold" font-size="20" fill="white">${name}</text>
+   </g>`
+  }).join('')
+  const svg=circuit(soil,links).replaceAll('id="','id="wb-').replaceAll('url(#','url(#wb-').replace('<svg ','<svg id="assembly" ')
+   .replace('</svg>',`<g id="targets">${targets}<path id="lead" stroke="#2a57de" stroke-width="7" stroke-linecap="round" stroke-dasharray="8 10" fill="none" pointer-events="none"/></g></svg>`)
+  const rows=list.map(([name,a,b],i)=>`
+   <button class="connection" data-index="${i}" ${links[i]?'':'disabled'}>
+    <span>${name}<small>${a.name} to ${b.name}</small></span>${icons(links[i]?'remove':'plus')}
+   </button>`).join('')
+  container.innerHTML=`<div class="wb">
+   <div class="board">
+    <div class="wtop">
+     <div class="score ${reward?'earned':''}"><b>${icons('star')} ${done} of ${list.length} connected</b>
+      <div aria-hidden="true">${links.map(v=>`<i class="${v?'lit':''}"></i>`).join('')}</div>
+     </div>
+     <button id="bzoom" ${small&&!todo?'hidden':''}>${icons('zoom')}${small?(overview?'Find pin':'See all'):(zoom?'Fit':'Enlarge')}</button>
+    </div>
+    <div id="work" class="${zoom&&!small?'magnify':''}">${svg}</div>
+    <div class="wfoot">
+     <button id="clear">${icons('reset')}Reset</button>
+     <button id="undo" ${undo.length||first?'':'disabled'}>Undo</button>
+     <button id="test" class="primary">${todo?'Test circuit':'Run circuit'}</button>
+    </div>
+   </div>
+   <div id="instructions">
+    <div class="guide">${todo?`
+     <h3>${todo[0]}</h3><p>${todo[3]}</p>
+     <div class="pair">
+      <button id="from"><span>1</span>${todo[1].name}</button>${icons('arrow')}
+      <button id="to"><span>2</span>${todo[2].name}</button>
+     </div>`:`
+     <h3 class="success">${icons('star')} All connected!</h3>
+     <p>Run your circuit to see what you made.</p>`}
+     <div id="feedback" role="status" ${todo?'':'hidden'}></div>
+    </div>
+    <details ${expanded?'open':''}><summary>Parts list</summary><div id="connections">${rows}</div></details>
+   </div>
+  </div>`
+  const area=$('assembly'),feedback=$('feedback')
   function msg(t){feedback.textContent=t}
+  function update(){
+   const index=first?1:0,p=points[index]
+   area.querySelectorAll('.socket').forEach((el,i)=>el.classList.toggle('wanted',i===index))
+   $('from').classList.toggle('ok',first)
+   $('from').querySelector('span').textContent=first?'✓':'1'
+   $(first?'from':'to').classList.remove('next')
+   $(first?'to':'from').classList.add('next')
+   $('undo').disabled=!first&&!undo.length
+   if(guided){
+    // Keep nearby sockets together. Follow the active end for longer wires.
+    const nearby=Math.abs(points[0].x-points[1].x)<180&&Math.abs(points[0].y-points[1].y)<60
+    const mid=axis=>nearby?(points[0][axis]+points[1][axis])/2:p[axis]
+    area.setAttribute('viewBox',`${mid('x')-158} ${mid('y')-97} 316 194`)
+   }
+   const board=p.x<480?'Uno':p.y<330?'breadboard':p.x>710?'probe':'sensor'
+   msg(`${reward&&!first?'Nice! ':''}Tap ${p.name} on the ${board} or its button.`)
+  }
+  function refresh(){
+   first=false
+   change()
+   draw()
+  }
   function put(i,yes){
-   undo.push([i,links[i]]);links[i]=yes;first=false;change();draw()
+   undo.push(links.slice())
+   links[i]=yes
+   first=false
+   change()
+   draw(yes)
    if(yes)beep(links.every(Boolean)?1040:780)
   }
-  $('clear').onclick=()=>{undo=[];links.fill(false);first=false;change();draw()}
-  $('bzoom').onclick=()=>{zoom=!zoom;draw()}
-  $('undo').onclick=()=>{if(undo.length){const [i,b]=undo.pop();links[i]=b;first=false;change();draw()}}
+  $('clear').onclick=()=>{undo.push(links.slice());links.fill(false);refresh()}
+  $('bzoom').onclick=()=>{if(small)overview=!overview;else zoom=!zoom;draw()}
+  $('undo').onclick=()=>{
+   if(first){first=false;update()}
+   else if(undo.length){Object.assign(links,undo.pop());refresh()}
+  }
   $('test').onclick=()=>{if(!todo){links.fill(true);change()}close()}
   container.querySelectorAll('.connection').forEach(b=>b.onclick=()=>put(+b.dataset.index,false))
+  if(savedFocus)$(savedFocus==='to'?(todo?'from':'test'):savedFocus)?.focus({preventScroll:true})
   if(!todo)return
-  function choose(i){
-   if(i===0){first=true;$('from').classList.add('ok');msg('Now connect to '+todo[2].name+'.');beep(510);area.querySelectorAll('.socket').forEach((el,k)=>el.classList.toggle('wanted',k===1))}
-   else if(i===1&&first)put(focus,true)
-   else {beep(180);msg('Try '+todo[first?2:1].name+' first. Follow the blue ring.')}
+  update()
+  function choose(i,drag=false){
+   if(i===0){
+    first=true
+    if(!drag)update()
+    beep(510)
+   }else if(i===1&&first)put(focus,true)
+   else {beep(180);msg('Try '+todo[first?2:1].name+' first. Follow the gold ring.')}
   }
-  $('from').onclick=()=>choose(0);$('to').onclick=()=>choose(1)
+  $('from').onclick=()=>{choose(0);$('to').focus({preventScroll:true})}
+  $('to').onclick=()=>choose(1)
   function pos(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(area.getScreenCTM().inverse())}
   function hit(e){
-   let el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-point]')
+   const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-point]')
    if(el)return +el.dataset.point
-   const pt=pos(e)
-   return points.findIndex(p=>Math.hypot(pt.x-p.x,pt.y-p.y)<22)
+   const pt=pos(e),scale=area.getScreenCTM().a
+   const d=points.map(p=>Math.hypot(pt.x-p.x,pt.y-p.y)*scale)
+   const nearest=Math.min(...d)
+   return nearest<=26?d.indexOf(nearest):-1
   }
+  let touch=null
   area.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return
    const k=hit(e)
-   if(k===0){touch=pos(e);area.setPointerCapture(e.pointerId);choose(0)}
-   else choose(k)
+   if(k===0){
+    touch=e.pointerId
+    area.setPointerCapture(touch)
+    choose(0,true)
+   }else choose(k)
   }
   area.onpointermove=e=>{
-   if(!touch)return
+   if(touch!==e.pointerId)return
    const q=pos(e)
    $('lead').setAttribute('d','M'+points[0].x+','+points[0].y+' L'+q.x+','+q.y)
   }
   area.onpointerup=e=>{
-   if(!touch)return
-   const k=hit(e);touch=null;$('lead').setAttribute('d','')
+   if(touch!==e.pointerId)return
+   const k=hit(e)
+   touch=null
+   $('lead').setAttribute('d','')
    if(k===1)choose(1)
-   else if(k===-1)msg('Find '+todo[2].name+' to finish the connection.')
+   else update()
   }
-  area.onpointercancel=()=>{touch=null;$('lead').setAttribute('d','')}
-  if(zoom)$('work').scrollLeft=points[0].x-175
+  area.onpointercancel=()=>{touch=null;$('lead').setAttribute('d','');update()}
+  if(zoom&&!small)$('work').scrollLeft=points[0].x-175
  }
+ const resize=()=>draw()
+ phone.addEventListener('change',resize)
+ container.closest('dialog').addEventListener('close',()=>phone.removeEventListener('change',resize),{once:true})
  draw()
 }

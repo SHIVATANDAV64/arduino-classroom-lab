@@ -1,0 +1,65 @@
+/* Guided circuit assembly */
+.bench {overscroll-behavior:contain}
+.bench button,.bench summary {touch-action:manipulation}
+.bench .board,.bench #instructions {min-width:0}
+.bench .score {flex:1;max-width:360px}
+.score b,.success {display:flex;align-items:center;gap:6px}
+.score svg,.success svg {width:24px;height:24px;fill:var(--focus);color:#ad6502}
+.score>div {display:flex;gap:4px;margin-top:5px}
+.score i {flex:1;height:8px;border-radius:6px;background:var(--dim)}
+.score .lit {background:#009765}
+.bench #work {padding:0;background:var(--ice);border:1px solid var(--line);border-radius:20px}
+.bench #assembly {display:block;width:100%}
+.socket {cursor:pointer}
+.socket.wanted rect {fill:var(--deep);stroke:var(--focus);stroke-width:4}
+.bench .pair button {min-height:54px;font-size:19px;gap:7px;padding:8px}
+.bench .pair span {display:grid;place-items:center;border-radius:50%;width:25px;height:25px;background:var(--ice);color:var(--ink);font-size:15px}
+.bench .pair .next {color:white;background:var(--blue);box-shadow:0 4px var(--deep)}
+.bench .pair .ok {border-color:#009765}
+.bench .pair .ok span {color:white;background:#007952}
+.bench summary {font-weight:800;cursor:pointer;line-height:44px}
+.bench #connections {margin-top:0}
+.bench #feedback {font-size:16px}
+.bench .connection:disabled {opacity:1}
+.bench .connection small {font-size:14px}
+.bench .success {color:#007952}
+.bench .success svg {width:34px;height:34px}
+.bench #test {margin-left:auto}
+@media(prefers-reduced-motion:no-preference){
+ .earned svg,.success svg {animation:collect .5s ease-out}
+ @keyframes collect {40%{transform:scale(1.35) rotate(20deg)}}
+ .socket.wanted circle:first-of-type {animation:signal 1.3s ease-in-out infinite alternate}
+ @keyframes signal {to{stroke-width:9;stroke:#ffc545}}
+}
+@media(max-width:880px){
+ dialog.bench {max-width:100%;max-height:97dvh;padding:12px;width:min(98vw,590px);border-radius:22px}
+ .bench .modhead {margin:0 0 6px}
+ .bench .wb {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .bench .board,.bench #instructions {display:contents}
+ .bench .wtop,.bench .wfoot {margin:0;gap:6px}
+ .bench .wtop {font-size:15px}
+ .bench .wtop button,.bench .wfoot button {padding:8px 10px;font-size:15px;gap:5px;min-height:46px}
+ .bench #assembly {height:clamp(160px,29dvh,325px)}
+ .bench .guide {padding:12px;border-radius:17px;background:var(--ice)}
+ .bench .guide h3 {font-size:22px}
+ .bench .guide p {line-height:1.25;margin-top:4px}
+ .bench .wfoot {grid-row:4}
+ .bench details {grid-row:5}
+ .bench .pair {margin:10px 0 12px;gap:6px}
+ .bench #feedback {line-height:1.25;min-height:20px}
+ .bench #test {flex:1}
+ .bench #connections {max-height:none}
+}
+@media(max-width:360px){
+ .bench #clear svg,.bench #bzoom svg {display:none}
+ .bench .wtop button,.bench .wfoot button {padding:7px;font-size:14px}
+ .bench .pair button {font-size:17px;padding:5px}
+ .bench .guide {padding:9px}
+}
+@media(max-width:880px) and (max-height:675px){
+ .bench .wb {gap:7px}
+ .bench .guide {padding:8px 10px}
+ .bench .modhead {margin-bottom:2px}
+ .bench .pair {margin:6px 0 9px}
+}
+.socket text {pointer-events:none;user-select:none}
