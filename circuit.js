@@ -9,7 +9,7 @@ function circuit(soil,step=99){
  const dot=(x,y,r,c)=>g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  const label=(x,y,t,size=12,c="#fff",bold=600)=>g+='<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" text-anchor="middle" font-weight="'+bold+'" fill="'+c+'">'+t+'</text>'
  const line=(d,c,w)=>g+='<path d="M'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
- const layer=(i,fn)=>{if(step>=i){g+='<g>';fn();g+='</g>'}}
+ const layer=(i,fn)=>{if(Array.isArray(step)?step[i-1]:step>=i){g+='<g>';fn();g+='</g>'}}
  const wire=(a,d,b,c)=>{let path=a+' '+d+' L'+b;line(path,'#14203236',12);line(path,'#152235',8);line(path,c,6);line(path,'#ffffff55',1.5);for(let [x,y] of [a,b]){rect(x-5,y-6,10,13,'url(#chip)',2);dot(x,y,3,c)}}
  const hole=(x,y)=>{rect(x-5,y-5,10,10,"#bdc8d3",2);rect(x-3.5,y-3,7,7,"#465061",1)}
  const socket=(x,y,n,down)=>{rect(x-9,y-10,18,20,'#12202c',1);rect(x-5,y-6,10,11,'#484f54',1);rect(x-3,y-3,6,6,'#060b10');let cy=y+(down?-24:24)
@@ -41,7 +41,7 @@ function circuit(soil,step=99){
  label(284,211,'ARDUINO',28);label(284,241,'UNO',25)
  rect(208,171,11,7,'#e9bd69',2);label(201,178,'L',9)
  if(!s)g+='<rect class="lamp" x="208" y="171" width="11" height="7" fill="#fffc8c"/>'
- rect(361,190,11,8,step===99?'#c0ff88':'#809490',2);label(367,185,'ON',9)
+ rect(361,190,11,8,(step===99 || (Array.isArray(step) && step.every(Boolean)))?'#c0ff88':'#809490',2);label(367,185,'ON',9)
  rect(481,Y+92,382,25,'#d2dce6',2);rect(481,Y+96,382,20,'#e8eff4')
  for(let i=1;i<=17;i++){
  for(let y of [Y-15,Y+230])label(X(i),y,i,12,'#47617b')
@@ -70,6 +70,11 @@ function circuit(soil,step=99){
  layer(6,()=>resistor(14))
  layer(7,()=>wire([263,126],'V24 Q263,7 279,7 H674 Q690,7 690,24',H(10,0),'#1fb078'))
  layer(8,()=>wire(H(9,3),'v-12 q0,-5 5,-5 h130 q5,0 5,5',H(16,3),'#253347'))
+ if(Array.isArray(step)&&!step[8]&&step.slice(0,8).every(Boolean)){
+  rect(518,379,164,105,'#b3cbe4',6);rect(729,388,51,58,'#a5b1bf',4)
+  for(let y of [390,425])rect(773,y,104,19,'#cfd4dc',5)
+  label(586,435,'Module',16,'#234463')
+ }
  layer(9,()=>{
  rect(518,379,164,105,'#125caa',6);rect(577,394,44,30,'#152334',2);dot(641,447,21,'#54a7d4');dot(641,447,14,'url(#metal)');line('632,447h18','#243242',4);line('641,438v18','#243242',4)
  ;['VCC','GND','DO','AO'].forEach((t,i)=>{rect(511,386+i*24,19,9,'url(#metal)');label(550,395+i*24,t,12)})
@@ -81,6 +86,7 @@ function circuit(soil,step=99){
  layer(11,()=>wire([267,366],'V402 Q267,410 279,410 H423 Q440,410 440,396 V387 Q440,372 456,372 H479 Q496,372 496,389 V406 Q496,414 504,414',[519,414],'#27313f'))
  layer(12,()=>wire([317,366],'V447 Q317,462 332,462',[519,462],'#a366ed'))
  }
- if(step===99){rect(0,213,33,24,'#25374c',2);rect(12,207,17,36,'#192536',3)}
+ if((step===99 || (Array.isArray(step) && step.every(Boolean)))){rect(0,213,33,24,'#25374c',2);rect(12,207,17,36,'#192536',3)}
  return g+'</svg>'
 }
+

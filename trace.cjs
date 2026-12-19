@@ -26,5 +26,5 @@ for(let score=0;score<=100;score++){
  samples.push([raw,line,m.c.data[a.portBConfig.PORT]&3])
 }
 console.log(samples[34],samples[35],samples[65],samples[66])
-fs.writeFileSync("model.js","const model="+JSON.stringify({edges:edges.map(t=>Math.round(t/10)*10),samples,code:['Beacon','Soil'].map(n=>fs.readFileSync(n+'/'+n+'.ino','utf8'))}))
+fs.writeFileSync("build/trace.json",JSON.stringify({edges:edges.map(t=>Math.round(t/10)*10),samples,code:['Beacon','Soil'].map(n=>fs.readFileSync(n+'/'+n+'.ino','utf8'))}))
 

@@ -1,26 +1,32 @@
-# Arduino Classroom Lab
+# Circuit Lab
 
-[Open Circuit Lab](https://shivatandav64.github.io/arduino-classroom-lab/) or download this repository, extract it and open index.html in a modern browser. No server or installation is needed to run the lessons.
+[Play in the browser](https://shivatandav64.github.io/arduino-classroom-lab/) or extract the downloaded repository and open index.html. The ready-to-use bundle runs offline. A WebGL 2 browser gives the full 3D experience. A 2D backdrop is used when WebGL is unavailable.
 
-* [Lighthouse signals](https://shivatandav64.github.io/arduino-classroom-lab/#beacon) for Grades 1–2. One amber LED on D13. Our three rhythms are invented classroom signals.
-* [Soil moisture sensor](https://shivatandav64.github.io/arduino-classroom-lab/#soil) for Grades 3–5. Red on D8 outside 35–65 and green on D9 inside that range. Calibrate your own analog module before class.
-* [Teacher guide](Teacher.pdf) with parts, scripts, timing, calibration, answers and wiring. Each deck includes presenter notes. Beacon.pdf and Soil.pdf are the worksheets.
+## Play
 
-## Use the sketches
+* [Lighthouse Bay](https://shivatandav64.github.io/arduino-classroom-lab/#beacon) • Grades 1–2. Tap the tower, tap the boat, drag the view or scrub the signal player. Watch the LED on D13 and the lighthouse blink together. The three weather messages are for a classroom game.
+* [Sprout Garden](https://shivatandav64.github.io/arduino-classroom-lab/#soil) • Grades 3–5. Tap the watering can or move the moisture control. Read the LEDs and open Code for serial data. Scores from 35 through 65 select green on D9. The rest select red on D8.
+* Use Build circuit to start with empty connections. Drag from the highlighted marker to its partner or tap each endpoint in order. Keyboard users can activate the numbered buttons. Click the circuit diagram to disconnect a part. Test the broken circuit and repair it.
+* Teacher resources include worksheets, slides and a printable [lesson plan](Teacher.pdf). For a real Uno R3, disconnect USB before rewiring. Check the sensor voltage and calibrate dry and wet readings before class.
 
-Open Beacon/Beacon.ino or Soil/Soil.ino in Arduino IDE, select Arduino Uno and its port, check the wiring with USB disconnected, then connect USB and upload. Use Serial Monitor at 9600 baud for soil. Follow the label order on your own 5 V module.
+## How it runs
 
-## Simulation
+Three.js renders the two worlds. The guided workbench checks the specified connections and gates the simulated outputs for incomplete paths. The simulator assumes ideal components and supports the two supplied circuits. It does not model arbitrary circuits, shorts, corrosion, real soil chemistry, or live USB hardware. The garden uses the example calibration of 850 dry and 250 wet. The flower is a playful indicator, not a prediction of plant growth.
 
-The site replays pin transitions and sampled serial output from the supplied sketches compiled for the Uno. This is a guided assembly with fixed connections. It does not model electrical faults or run edited code. Changes to a physical board do not update the website.
+AVR8js executes the bundled Uno firmware. The lighthouse virtual clock replaces the blocking delay routine with a timed wait and AVR return, so the player can pause and seek. The garden worker drives ADC0 with the selected voltage and reads PORTB and UART. It sleeps between changes to save CPU. Disconnected sensor paths suppress readings. The code view highlights the relevant output line. Changes made in Arduino IDE only affect your own board until you rebuild the web app.
 
-To regenerate model.js, install Arduino CLI with the arduino:avr core and Node.js. Run these commands in the repository root. The trace script checks the published timings and all 101 example scores, so update its expectations if you change the lessons.
+## Build from source
+
+Use Node 22 or later. From this directory, run `npm install` then `npm run build`. Source is in src and circuit.js. GitHub Pages serves main at the repository root. Commit the generated app.js when rebuilding.
+
+The .hex files in src were compiled for Arduino Uno using Arduino AVR Boards 1.8.8. To check the supplied programs with Arduino CLI and full-instruction AVR emulation, run
 
 ```
-npm install --no-save avr8js@0.21.1
 arduino-cli compile --fqbn arduino:avr:uno --output-dir build/Beacon Beacon
 arduino-cli compile --fqbn arduino:avr:uno --output-dir build/Soil Soil
-node trace.cjs
+npm test
 ```
 
-GitHub Pages serves main at the repository root. Keep all folders together. Barlow fonts and AVR8js notices are in assets. The lesson illustrations were generated for this project. Reference links appear in the teacher guide and slide notes.
+If changing firmware, copy the resulting .ino.hex files to src/Beacon.hex and src/Soil.hex. Check the delay symbol byte address with avr-nm on the Beacon ELF. Update src/engine.js, the activity timing and expectations as needed. Run the build and tests again.
+
+Three.js, AVR8js, Fredoka and Nunito notices are in assets. The original classroom illustrations support the no-WebGL fallback. References are in the teacher guide.
