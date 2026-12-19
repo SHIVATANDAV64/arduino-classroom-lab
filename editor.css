@@ -1,0 +1,81 @@
+/* Sketch editor */
+dialog#modal.editor {
+ width:min(94vw,1100px);height:min(94dvh,920px);max-height:100dvh;
+ padding:18px 22px 20px;overflow:hidden;--ed-navy:#12243b;--ed-mint:#6ce2c3
+}
+#modal.editor[open] {display:flex;flex-direction:column}
+.editor .modhead {margin:0 0 10px}
+.editor .modhead h2 {display:flex;align-items:center;gap:10px}
+.editor .modhead h2:before {content:'</>';font:bold 16px/1 monospace;color:white;background:var(--blue);padding:10px 7px;border-radius:11px}
+.editor #contents {flex:auto;display:flex;flex-direction:column;min-height:0}
+.ed-tools,#edActions,#edConfirm,.ed-info,.ed-info b {display:flex;align-items:center;gap:8px}
+.ed-tools {background:var(--ice);border-radius:18px 18px 0 0;padding:5px 8px;border:1px solid var(--line)}
+.ed-tools button {padding:9px 12px;border-radius:11px;font-size:15px;min-width:44px}
+.ed-tools button[aria-pressed=true] {background:#d9e7ff;color:var(--deep)}
+.ed-tools button:disabled {opacity:.45}
+#edCopy {margin-left:auto}
+#edPane {flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ed-navy);border-radius:0 0 18px 18px;overflow:hidden}
+.ed-info {justify-content:space-between;padding:7px 14px;color:#e4edff;font-size:14px}
+.ed-info b {color:var(--ed-mint);gap:5px}
+.ed-info svg {width:20px;height:20px}
+#edPos {font-variant-numeric:tabular-nums}
+#edText {flex:1;min-height:0}
+#edText .cm-editor {height:100%;outline:none;background:#1a293e;font-size:16px}
+#edText .cm-scroller {font:400 16px/1.55 Consolas,Menlo,monospace;overscroll-behavior:contain}
+#edText .cm-content {padding:12px 0 50px}
+#edText .cm-line {padding:0 12px}
+#edText .cm-gutters {background:var(--ed-navy);color:#98aec8;border:0}
+#edText .cm-activeLineGutter,#edText .cm-activeLine {background:#304768;color:white}
+#edText .cm-tooltip {max-width:100%}
+#edText .cm-panels {background:var(--ed-navy);max-height:45%;overflow:auto;color:white}
+#edText .cm-search {font:600 15px/1.4 var(--font);padding:8px 36px 8px 8px}
+#edText .cm-search button,#edText .cm-search input[type=text],#edText .cm-textfield {font:inherit;min-height:38px;border-radius:8px;border:none;background:#375172;color:white;padding:6px 8px}
+#edText .cm-search .cm-textfield {max-width:100%;font-size:16px}
+#edText .cm-search button[name=close] {right:3px;top:8px}
+#edText .cm-search label {display:inline-flex;align-items:center;margin:0 4px;min-height:36px}
+.ed-bottom {margin-top:6px;max-height:42%;overflow:auto;padding-bottom:5px}
+#edHelp summary {font-size:16px;font-weight:800;color:var(--deep);line-height:44px;cursor:pointer}
+#edHelp p {font-size:16px;margin-top:0}
+#edHelp button,#edActions button:not(.primary),#edCancel {background:var(--ice)}
+#edHelp button {margin:6px 0}
+#edMessage:not(:empty) {color:var(--sub);font-size:15px;font-weight:800;margin:0 0 8px}
+#edMessage[data-kind=ok] {color:#00734c}
+#edMessage[data-kind=error] {color:#a22c19}
+#edActions .primary,#edCancel {margin-left:auto}
+#edRestore {background:#a22c19;color:white}
+#edConfirm {flex-wrap:wrap}
+@media(min-width:881px){
+ .ed-bottom {display:grid;grid-template-columns:1fr auto;gap:0 18px;align-items:center;margin-top:12px}
+ #edActions,#edConfirm {grid-column:2;grid-row:1/3}
+ #edMessage {grid-column:1}
+}
+@media(max-width:880px),(max-height:550px){
+ dialog#modal.editor {width:100%;max-width:100%;height:var(--ed-height,100dvh);max-height:none;inset:var(--ed-top,0px) 0 auto;margin:0;border-radius:0;padding:max(8px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+ .editor .modhead {margin:0 4px 6px}
+ .ed-tools {justify-content:space-between;gap:0;padding:3px}
+ .ed-tools button {flex:1;flex-direction:column;font-size:13px;gap:3px;padding:6px 0}
+ .ed-tools button svg {width:20px;height:20px}
+ .ed-info {font-size:13px;padding:7px 9px}
+ #edText .cm-foldGutter {display:none}
+ #edText .cm-line {padding:0 8px}
+ .ed-bottom {padding:0 3px 5px;margin-top:0}
+ #edActions button {padding:10px;min-height:48px}
+ #edActions .primary {flex:auto;max-width:220px}
+ #edConfirm b {flex-basis:100%}
+}
+@media(max-width:360px){
+ .ed-info b svg,#edReset svg {display:none}
+ .ed-info {font-size:12px}
+ #edActions button {padding:8px;font-size:15px}
+}
+@media(max-height:550px){
+ .ed-tools button span,.ed-info {display:none}
+ #edHelp:not([open]) {display:inline-block;float:left;margin-right:12px}
+ #edActions {justify-content:flex-end}
+ #edActions .primary {flex:0}
+}
+@media(max-width:880px){
+ .editor:has(.cm-focused) .ed-tools button span,.editor:has(.cm-focused) .ed-info {display:none}
+ .editor:has(.cm-focused) #edHelp:not([open]) {display:none}
+ .editor:has(.cm-focused) .ed-bottom {margin-top:5px}
+}

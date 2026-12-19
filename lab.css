@@ -1,0 +1,115 @@
+/* Hallmark · classroom activities */
+#panel .panelhead{gap:6px}#panel .panelhead h2{font-size:23px;margin-right:auto}
+#wiring,#code{padding:8px 10px;font-size:15px;background:var(--ice);color:var(--deep);min-height:39px;gap:5px}
+#wiring svg,#code svg{width:18px}#wiring{color:var(--mint)}
+#mobileBar #wirelist svg{color:var(--deep)}
+#endPreview{position:absolute;z-index:2;top:calc(100px + 2vh);left:var(--gap);border-radius:16px;background:#142e56;color:white;gap:10px;min-height:36px;font-size:14px;box-shadow:0 5px 12px #1831511a}
+#endPreview b{color:#ffe27c}
+.previewing #sub{visibility:hidden}
+dialog.wiring{width:min(1000px,96vw);max-height:94dvh;overscroll-behavior:contain;padding:22px}
+.wireIntro p,.wNote,.rowHint{font-size:15px;color:var(--sub);margin:4px 0 12px}
+.wireGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.wireIllustration{align-self:start;position:sticky;top:0;background:var(--paper)}
+#traceBoard{border-radius:18px;background:var(--ice);padding:12px}
+#traceBoard svg{width:100%;display:block}
+.rowHint{font-weight:800;padding:7px 2px;color:var(--deep);min-height:42px}
+.wireTable table,.results{border-collapse:collapse;width:100%;font-size:15px}
+.wireTable :is(td,th),.results :is(td,th){text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.wireTable td{cursor:pointer}
+.wireTable th,.results th{background:var(--ice);color:var(--sub)}
+.wireTable td:first-child{width:46%;padding:0}
+.wireTable td button{background:transparent;font-size:15px;white-space:normal;width:100%;justify-content:start;text-align:left;padding:8px 4px}
+.wireTable button span{display:inline-grid;place-items:center;width:24px;height:24px;flex-shrink:0;border-radius:50%;background:var(--ice);font-size:13px}
+.wireTable small{font-size:12px;line-height:1.1;margin-top:1px}
+.wireTable .selected{background:#e2f2ff;color:var(--deep)}
+.wireTable .selected button span{background:var(--blue);color:white}
+.wActions,.samples{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wActions{padding-top:10px}.wNote{margin:14px 0}.results{margin:14px 0}
+.swatch{display:inline-block;width:10px;height:10px;background:var(--red);border-radius:50%;margin-right:7px}.swatch.go{background:var(--green)}
+.records .primary{margin:20px 0 6px}
+.soil #dock{padding:16px 20px 12px;display:grid;grid-template-areas:"label" "cups" "control";gap:10px}
+.waterhead{grid-area:label;margin:0;justify-content:start;gap:8px}
+#record{margin-left:auto;color:var(--mint);background:#e2f5ed;padding:7px 12px;min-height:34px}
+.waterline{grid-area:control;padding-bottom:0}
+.samples{grid-area:cups;gap:9px}
+.samples button{flex:1;min-width:0;justify-content:center;text-align:left;background:var(--ice);padding:6px 10px;gap:8px;border:2px solid transparent}
+.samples button[aria-pressed=true]{background:#e5faeb;border-color:var(--mint);color:#015537}
+.samples button svg{width:42px;height:42px}
+.samples button small{font-size:13px}
+.soil #playArea{bottom:calc(205px + var(--missionH))}
+.soil #mission{bottom:calc(210px + 4vh)}
+.soil #wet{background:#0666cf}
+.soil .title{padding:10px 14px;background:#ffffffda;border-radius:20px;box-shadow:0 6px 12px #1427340d}
+.soil #sub{font-size:15px;margin-top:4px}
+@media(max-width:1160px){#panel .panelhead h2{font-size:22px}#wiring svg{display:none}.samples button{padding:6px}.soil #dock{padding:14px 16px}.soil #sub{font-size:14px}}
+@media(max-width:880px),(max-height:550px) and (orientation:landscape){
+ #mobileBar button,#mobileBar button:not(#learn){font-size:12px;min-width:0}
+ #panel #wiring{display:none}#panel #code{margin-left:auto}
+ .soil #dock{padding:10px 13px 13px;gap:7px}
+ .soil #playArea{bottom:calc(var(--deck) + var(--missionH) + 30px);top:80px}
+ .soil #mission{bottom:calc(var(--deck) + 39px)}
+ .soil .title{top:10px;left:12px;padding:8px 10px;border-radius:16px}
+ .soil #sub{font-size:12px;margin-top:3px}
+ .soil #sceneTools{top:64px}
+ .samples{gap:5px}
+ .samples button{gap:4px;font-size:14px;padding:5px 3px}
+ .samples button svg{width:31px;height:31px}
+ .samples button small{font-size:11px;margin-top:1px}
+ #record{font-size:14px;min-height:31px;padding:6px 10px}
+ #endPreview{top:47px;left:12px;min-height:28px;padding:6px 10px;font-size:12px}
+ .previewing .soil .title{background:transparent}
+ .soil .waterline{gap:10px}
+}
+@media(max-width:760px){
+ dialog.wiring{padding:13px 14px}
+ .wiring .modhead{margin:0}
+ .wireGrid{display:block}
+ .wireIllustration{margin:0;top:-13px;padding-top:8px;z-index:1}
+ .rowHint{font-size:13px;min-height:38px;margin:0;line-height:1.25}
+ .wireIntro p{margin-bottom:0}.wireIntro{font-size:15px}
+ #traceBoard{padding:4px}
+ #traceBoard svg{max-height:23dvh}
+ .wireTable :is(td,th),.results :is(td,th){padding:6px 4px}
+ .wireTable td button{font-size:14px;padding:7px 3px;gap:6px}
+ .wireTable td,.results td{font-size:14px}
+ .wireTable td:first-child{width:44%}
+ .wireTable small{font-size:11px}
+ .wActions button{padding:10px}
+}
+@media(max-width:369px){
+ #mobileBar button,#mobileBar button:not(#learn){font-size:11px}
+ .samples button{gap:2px;font-size:13px}.samples button svg{width:25px;height:25px}
+ .soil #dock{padding:8px 9px 10px}
+ .soil #playArea{top:65px}.soil #sceneTools{top:55px}
+ .soil #sub{font-size:10px}
+ .waterhead b{font-size:15px}
+ .soil #signalHUD{font-size:11px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .soil #playArea{inset:56px calc(var(--rail) + var(--rightpad) + 10px) var(--safe) max(10px,env(safe-area-inset-left))}
+ .soil #dock{gap:5px;padding:7px 9px}
+ .soil #mission{bottom:calc(245px + var(--safe))}
+ .soil #sceneTools{top:8px}.soil #sub{display:none}.soil .title{padding:5px 10px}
+ #mobileBar button,#mobileBar button:not(#learn){font-size:11px}
+ #endPreview{top:8px;left:35%;font-size:11px}
+ #traceBoard svg{max-height:32dvh}
+ .samples button{padding:3px 0}
+ .samples button svg{width:25px;height:25px}
+}
+@media print{
+ @page{size:A4;margin:10mm}
+ body:has(dialog.wiring[open])> :not(dialog){display:none!important}
+ body:has(dialog.wiring[open]),dialog.wiring[open]{overflow:visible!important;max-height:none!important;height:auto!important;position:static!important;margin:0;width:100%;padding:0}
+ .wireGrid{display:block}.wireIllustration{position:static}
+ #traceBoard svg{height:175px}.wireTable :is(td,th){padding:3px}
+ .wiring button{min-height:0}.wiring .modhead button,.wActions,.rowHint{display:none}
+ .wireTable td button{padding:4px}.wiring::backdrop{background:white}
+}
+
+.wiring .modhead{position:sticky;top:-22px;z-index:3;background:var(--paper);padding-block:6px}
+.wiring .wireIllustration{top:30px}
+@media(max-width:760px){.wiring .modhead{top:-13px}.wiring .wireIllustration{top:41px;margin-bottom:10px}.wireTable tr{scroll-margin-top:42dvh}}
+@media(max-height:500px){.wiring .wireIllustration{position:static}.wireIntro{margin-top:8px}}
+@media print{.wiring .modhead,.wiring .wireIllustration{position:static}}
+@media(min-width:881px){.soil .title h1{font-size:clamp(36px,3.1vw,60px)}}
+@media(max-width:880px) and (orientation:portrait){.previewing #sub{display:none}.previewing #endPreview{top:60px}.previewing.soil .title{background:var(--glass)}}
